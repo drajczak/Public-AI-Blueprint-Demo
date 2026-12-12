@@ -30,14 +30,14 @@ Full details live in [01_discovery_and_audit.md](01_discovery_and_audit.md). Key
 3. S14 Atrophy protection: quarterly manual fallback exercises keep tender-reading and margin-calculation skills sharp.
 
 ## 5. S2 Success (Measurable Outcomes and Quality)
-1. S21 Outcome: route leads to Pipedrive in under 2 minutes and prepare quote drafts in 10 to 15 minutes after rep configuration.
+1. S21 Outcome: route web/email leads to Pipedrive in under 2 minutes, log approved tenders immediately after HITL-1 review, and prepare quote drafts in 10 to 15 minutes after rep configuration.
 2. S24 Quality bar: HTTP 200 tender links and Google Sheets base-price compliance define good output; any unapproved below-base discount or unflagged broken link fails quality.
 3. S25 Net business target: recover 310 to 365 hours/month (31,000 to 36,500 PLN/month) and reach 100% pipeline logging in Pipedrive.
 
 ## 6. S3 Safety (Boundaries, Access, and Accountability)
 1. S31 Named Owner: Operations Leader.
 2. S32 Hard constraints: no automatic client sends without HITL-3, no quotes below Google Sheets `base_price` without Sales Director Send-and-Wait approval, and no unmasked NIP/email/B2C PII sent to LLMs.
-3. S36 Technical vs human gates: fail-closed `ai_enabled` check, HTTP 200 gate, and Google Sheets price-floor check run before HITL-1, HITL-2b, and HITL-3.
+3. S36 Technical vs human gates: fail-closed `ai_enabled` check runs at intake; HTTP 200 gate runs before HITL-1; Google Sheets price-floor check (`alwaysOutputData: true` + `NaN`/missing-model fail-closed) runs before HITL-2b and HITL-3.
 4. S38 Least privilege and S39 Input contract: n8n reads only the price-list sheet, creates Gmail drafts, and writes scoped Pipedrive deal fields.
 5. S3A Retirement criteria: pause or retire automation if monthly routing errors exceed 5% or two pricing incidents occur.
 
@@ -60,10 +60,10 @@ Adapted from [McKinsey QuantumBlack's five-layer framework](https://www.mckinsey
 1. Financial Impact: **31,000 to 36,500 PLN/month** in reallocated team capacity (310 to 365 h/month x 100 PLN/h; capacity value, not direct cash savings).
 2. Strategic Outcomes: < 30-min web lead response; 0% unapproved below-base discounts.
 3. Operational KPIs: 275 to 330 h/month saved on quotes + ~37 h/month saved on tender triage.
-4. User Adoption: 100% of quotes and tenders handled via Pipedrive and n8n within 60 days.
+4. User Adoption: 100% of quotes and approved tenders handled via Pipedrive and n8n within 60 days.
 5. Technical Performance: 100% HTTP 200 gate before LLM; > 98% territory routing accuracy.
 6. Budget: **CapEx 80 to 110 engineering hours** (~12,000 to 16,500 PLN at 150 PLN/h) across Pipedrive webhook/pipeline setup, price-list consolidation, n8n/PDF setup, and UAT (~1 to 2 months payback including adoption ramp and OpEx). Monthly OpEx covers EU n8n hosting and ~780 LLM/workflow runs/month (Pipedrive seats are an existing AS-IS cost).
 
-## 12. Bridge to Tier 3 (Configuration) for SDD
-1. Exported 23-node n8n workflow: [nhe_rfq_and_tender_orchestration.json](../../workflows/n8n/nhe_rfq_and_tender_orchestration.json).
+## 12. Bridge to Tier 3 (Configuration) for Spec-Driven Development (SDD)
+1. Exported 25-node n8n workflow (25 functional nodes + 4 stage zones): [nhe_rfq_and_tender_orchestration.json](../../workflows/n8n/nhe_rfq_and_tender_orchestration.json).
 2. **Last Human Decision**: production go-live requires wiring live Pipedrive, Google Sheets, EU LLM, and PDF renderer credentials, plus sign-off from the Operations Leader and Sales Director.

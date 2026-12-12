@@ -34,7 +34,7 @@
       ]
     },
     "S2_success": {
-      "S21_outcome": "Every web, email, field-visit, and tender item enters Pipedrive in under 2 minutes, and each quote draft is ready in under 10 to 15 minutes after rep configuration.",
+      "S21_outcome": "Every web, email, and field-visit lead enters Pipedrive in under 2 minutes, approved tenders enter Pipedrive immediately after HITL-1 review (within 4h SLA), and each quote draft is ready in 10 to 15 minutes after rep configuration.",
       "S22_audience": "B2B and B2C clients (quote recipients), 15 field sales reps, 5 sales support specialists, Marketing, Sales Director, and Operations Leader.",
       "S23_context": "Fictional mid-sized Polish industrial company, scattered Google Workspace files, Pipedrive CRM pipeline, EU cloud data residency required.",
       "S24_quality_bar": {
@@ -123,7 +123,7 @@
           "owner": "Sales Support (HITL-1)"
         },
         {
-          "trigger": "No HITL-1 response within 4 business hours (PT4H)",
+          "trigger": "No HITL-1 or HITL-2b response within 4 hours (PT4H clock timer)",
           "action": "PAUSE",
           "sla": "1 hour after escalation",
           "owner": "Operations Leader"

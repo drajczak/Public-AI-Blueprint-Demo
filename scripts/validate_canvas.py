@@ -90,7 +90,13 @@ def inspect_n8n(path: Path) -> dict:
         n for n in nodes
         if n.get("type") == "n8n-nodes-base.googleSheets"
         and n.get("parameters", {}).get("filtersUI")
+        and n.get("alwaysOutputData") is True
     ]
+    timeout_escalation = any(
+        "ops-leader@" in json.dumps(n.get("parameters", {}))
+        for n in nodes
+        if n.get("type") == "n8n-nodes-base.gmail"
+    )
     fail_closed = any(
         "?? 'false'" in json.dumps(n.get("parameters", {}))
         for n in nodes
@@ -101,6 +107,7 @@ def inspect_n8n(path: Path) -> dict:
         "node_count": len(nodes),
         "send_and_wait_count": len(send_and_wait),
         "filtered_sheets_count": len(sheets_nodes),
+        "has_timeout_escalation": timeout_escalation,
         "has_fail_closed_switch": fail_closed,
     }
 
@@ -228,11 +235,12 @@ def run_cc_checks(
     if n8n_info and n8n_info.get("exists"):
         checks.append(
             (
-                "CC-10 n8n HITL Send-and-Wait, Price Sheet & Fail-Closed Parity",
+                "CC-10 n8n HITL Send-and-Wait, Price Sheet, Timeout Escalation & Fail-Closed Parity",
                 n8n_info["send_and_wait_count"] >= 2
                 and n8n_info["filtered_sheets_count"] >= 1
+                and n8n_info["has_timeout_escalation"]
                 and (s5.get("S52_default_state") != "PAUSE" or n8n_info["has_fail_closed_switch"]),
-                "n8n JSON must include >=2 sendAndWait HITL nodes, filtered Google Sheets lookup, and fail-closed PAUSE switch.",
+                "n8n JSON must include >=2 sendAndWait HITL nodes, alwaysOutputData filtered Sheets lookup, 4h Ops Leader escalation, and fail-closed PAUSE switch.",
             )
         )
 

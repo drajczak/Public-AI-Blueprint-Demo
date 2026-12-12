@@ -32,7 +32,7 @@ python3 scripts/validate_canvas.py \
 4. `[PASS]` DR-4 Exception & Manual Fallback (`S51_exception_table` and `S54_manual_fallback` defined)
 5. `[PASS]` DR-5 Drift & Outcome Monitoring (`S65_drift_monitor` and `S68_business_indicator` defined)
 
-### Cross-Layer Consistency (CC: 9 checks)
+### Cross-Layer Consistency (CC: 10 checks)
 1. `[PASS]` CC-1 Human Atrophy vs Human Layer Index
 2. `[PASS]` CC-2 Business Target vs Outcome Indicator
 3. `[PASS]` CC-3 Quality Bar vs Automated Validation
@@ -40,8 +40,8 @@ python3 scripts/validate_canvas.py \
 5. `[PASS]` CC-5 High-Risk EU AI Act vs Autonomy
 6. `[PASS]` CC-6 Default State & Secondary Escalation
 7. `[PASS]` CC-7 Input Contract vs Dependencies
-8. `[PASS]` CC-8 BPMN AS-IS & TO-BE Structural Integrity
+8. `[PASS]` CC-8 BPMN Structural, BPMNDI & Boundary Integrity
 9. `[PASS]` CC-9 TO-BE BPMN HITL Gate Coverage
-10. `[PASS]` CC-10 n8n HITL Send-and-Wait, Price Sheet & Fail-Closed Parity
+10. `[PASS]` CC-10 n8n HITL Send-and-Wait, Price Sheet, Timeout Escalation & Fail-Closed Parity
 
 Final result: **PASS (15/15)**.

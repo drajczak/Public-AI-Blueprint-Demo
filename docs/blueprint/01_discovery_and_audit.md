@@ -108,7 +108,7 @@ Adapted from McKinsey QuantumBlack's five-layer AI measurement framework ([From 
 | 1. Financial / Business Impact | Reallocated monthly capacity in PLN | 310 to 365 h/month x 100 PLN/h illustrative blended cost = **31,000 to 36,500 PLN/month** (reallocated capacity, not direct cash reduction) |
 | 2. Strategic Outcomes | Lead response time and margin protection | Response < 30 min; 0% unapproved below-base discounts |
 | 3. Operational KPIs | Hours saved in quotes & tenders | Quotes: ~660 x 25-30 min = **275 to 330 h/mo**; Tenders: ~22 days x 100 min = **~37 h/mo** |
-| 4. User Adoption | Pipedrive pipeline usage | 100% of quotes and tenders logged in Pipedrive within 60 days |
+| 4. User Adoption | Pipedrive pipeline usage | 100% of quotes and approved tenders logged in Pipedrive within 60 days |
 | 5. Technical Performance | Link check & routing accuracy | 100% HTTP 200 gate before LLM; >98% territory routing accuracy |
 
 ### Budget split (CapEx and OpEx)
@@ -148,24 +148,26 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S1["Trigger 1: WordPress / Email Webhook"] --> KS{"ai_enabled = true? (Fail-Closed)"}
-    S2["Trigger 2: Pipedrive Stage Change (Quote-Ready)"] --> KS
+    S1["Trigger 1: Header-Auth Webhook"] --> KS{"ai_enabled = true? (Fail-Closed)"}
+    S2["Trigger 2: Pipedrive Stage Change -> Get Deal"] --> KS
     KS -->|"No / Unset (PAUSE)"| MF["Manual Fallback: Sales Support Queue"]
-    KS -->|"Yes"| P0["n8n: Parse $json.body/current, CPV Filter & Mask PII"]
+    KS -->|"Yes"| P0["n8n: Parse v1/v2 Payload, CPV Filter & Mask PII"]
     P0 --> R{"Route: Tender, New Lead, or Quote?"}
-    R -->|"New Lead (Web / Email)"| LD["Create Pipedrive Deal by Voivodeship"]
+    R -->|"New Lead (Web / Email)"| LD["Create Regional Lead Deal in Pipedrive (owner_id)"]
     R -->|"Tender"| L1["Check Link HTTP 200"]
     L1 -->|"Not 200"| FL["Flag Broken Link & Continue (S51)"]
     L1 -->|"200 OK"| AI["EU LLM Classify Tender (Masked PII)"]
     FL --> AI
     AI -->|"Error"| MF
-    AI --> H1["HITL-1: Send-and-Wait Tender Approval (4h SLA)"]
+    AI --> H1["HITL-1: Send-and-Wait Tender Approval (4h)"]
     H1 -->|"Rejected"| AR["Log Rejected Tender"]
-    H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive (2-day docs)"]
-    R -->|"Quote (Field Visit / HITL-2)"| GS["Google Sheets: Filtered Base Price Lookup"]
-    GS --> G1{"Missing or proposed_price < base_price?"}
-    G1 -->|"Yes"| DH["HITL-2b: Sales Director Send-and-Wait Approval (4h)"]
-    DH -->|"Rejected"| RJ["Notify Deal Owner: Adjust Margin in Pipedrive"]
-    DH -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Pipedrive Stage"]
+    H1 -->|"Timeout 4h"| ES["Escalate to Operations Leader (S53)"]
+    H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive"]
+    R -->|"Quote (Field Visit / HITL-2)"| GS["Google Sheets: Filtered Lookup (alwaysOutputData)"]
+    GS --> G1{"Missing Model/Price, NaN, or < base_price?"}
+    G1 -->|"Yes (Fail-Closed)"| DH["HITL-2b: Director Send-and-Wait Gate (4h)"]
+    DH -->|"Rejected"| RJ["Notify Deal Owner: Re-enter Stage 2 After Edit"]
+    DH -->|"Timeout 4h"| ES
+    DH -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Deal Stage"]
     G1 -->|"No"| DR
 ```
