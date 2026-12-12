@@ -96,7 +96,7 @@ flowchart TD
 
 Zones 1 and 2 (Header-Auth Webhook, Pipedrive Stage Guard & Get Deal, Fail-Closed Kill-Switch, ID Masking, and 16-Region Lead Routing):
 
-![n8n Zones 1 and 2 Ingest and Lead Routing](assets/n8n_zones_1_2_ingest_routing.png)
+![n8n Zones 1 and 2 Ingest and Lead Routing](assets/n8n_zones_1_2_ingest_routing.jpg)
 
 Zones 3 and 4 (Tender HTTP 200 Check, EU-Hosted LLM Triage, Filtered Google Sheets Base-Price Lookup, Director `< Base` vs Sales Support HITL, and Local 4h Timeout Escalation):
 
