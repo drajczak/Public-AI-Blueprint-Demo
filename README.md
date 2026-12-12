@@ -88,13 +88,13 @@ flowchart TD
 
 ![NHE n8n Orchestration Overview](assets/nhe_n8n_workflow_overview.svg)
 
-Stage 1 (Ingest, `ai_enabled` Kill-Switch, and Manual Fallback):
+Zones 1 and 2 (Header-Auth Webhook, Pipedrive Stage Guard & Get Deal, Fail-Closed Kill-Switch, PII Masking, and Regional Lead Routing):
 
-![n8n Stage 1 Ingest and Kill-Switch](assets/n8n_stage1_ingest_killswitch.jpg)
+![n8n Zones 1 and 2 Ingest and Lead Routing](assets/n8n_stage1_ingest_killswitch.png)
 
-Stages 2 and 3 (Regex/CPV Triage, EU AI Classification, Pipedrive CRM, Price Floor Gate, and HITL-1/2/3):
+Zones 3 and 4 (Tender HTTP 200 Check, EU LLM Triage, Filtered Google Sheets Base-Price Lookup, 3-Way Send-and-Wait Approvals, and 4h Timeout Escalation):
 
-![n8n Stages 2 and 3 Triage and HITL](assets/n8n_stage2_3_triage_hitl.jpg)
+![n8n Zones 3 and 4 Tender and Quote Bands](assets/n8n_stage2_3_triage_hitl.jpg)
 
 > **Note on warning badges:** Red exclamation icons on Pipedrive and Header-Auth Webhook nodes indicate credentials intentionally left unwired for safe public export.
 
