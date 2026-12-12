@@ -548,6 +548,70 @@
         "subject": "[REJECTED] Below-base discount not approved",
         "message": "The Sales Director rejected the below-base price. Adjust margin in Pipedrive."
       }
+    },
+    {
+      "id": "99c39bbc-1c6e-4203-98e0-2a584d475b14",
+      "name": "Sticky Note f5057c29",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        256
+      ],
+      "parameters": {
+        "content": "### 1. Ingest & Fail-Closed Kill-Switch\nWebhooks + Pipedrive stage-change guard; defaults to PAUSE when ai_enabled != true.",
+        "color": 5,
+        "height": 464,
+        "width": 2176
+      }
+    },
+    {
+      "id": "1857ba44-24d2-4cb3-8d36-64fcb3b37c26",
+      "name": "Sticky Note 2b655523",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        64
+      ],
+      "parameters": {
+        "content": "### 2. CPV Filter, Lead Routing & Link Check\nReads $json.body/current, routes new leads, masks PII, checks HTTP 200.",
+        "color": 6,
+        "height": 464,
+        "width": 1280
+      }
+    },
+    {
+      "id": "f9a6e2a5-72b8-41e8-8323-598c2a21d1bf",
+      "name": "Sticky Note daaa75cd",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        0
+      ],
+      "parameters": {
+        "content": "### 3. Real HITL Gates & Sheet Base Price\n4h Send-and-Wait approvals + filtered Google Sheets base-price lookup.",
+        "color": 4,
+        "height": 464,
+        "width": 1280
+      }
+    },
+    {
+      "id": "68f15acd-4539-4f9c-b403-31789be22001",
+      "name": "Sticky Note 18af8880",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        -96
+      ],
+      "parameters": {
+        "content": "### 4. Pipedrive & Gmail Draft Output\nCreates tender deals, notifies deal owner on rejection, and prepares quote drafts.",
+        "color": 2,
+        "height": 464,
+        "width": 608
+      }
     }
   ],
   "connections": {
