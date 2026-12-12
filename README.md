@@ -103,7 +103,7 @@ Exported 23-node n8n workflow JSON: [workflows/n8n/nhe_rfq_and_tender_orchestrat
 1. **Fictional company:** *Nordic Heavy Equipment Sp. z o.o.* is a fictional industrial company modeled on real B2B sales mechanics without any proprietary client data, prices, or endpoints.
 2. **Placeholder external endpoints & credentials:** The n8n export strips personal credential IDs and uses placeholder URLs (`eu-llm-gateway.example`, `NHE_PRICE_LIST_SHEET_ID`) for the EU LLM classifier, Google Sheets price list, and Pipedrive instance.
 3. **PDF rendering & archive nodes:** The Gmail draft node prepares the clean client message; attaching a rendered binary PDF requires connecting an HTML-to-PDF or Google Docs export node. Node `4b` (Archive) is a placeholder log step, and `4e` updates the Pipedrive stage when the draft is ready (rather than after manual HITL-3 send).
-4. **n8n `$vars` & screenshots:** Using `$vars.ai_enabled` requires a paid n8n plan (otherwise replace with a Data Table or env lookup). The two n8n screenshots above reflect the 25-node layout prior to adding the 3-way Switch lead route and stage-change guard in the 23-node export.
+4. **n8n `$vars`:** Using `$vars.ai_enabled` requires a paid n8n plan (on Community Edition, replace with a Data Table or environment lookup).
 
 ---
 
