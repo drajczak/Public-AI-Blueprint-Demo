@@ -76,6 +76,16 @@ flowchart TD
 
 ![NHE n8n Orchestration Overview](assets/nhe_n8n_workflow_overview.svg)
 
+### Live n8n workflow canvas
+
+Stage 1 (Ingest, `ai_enabled` Kill-Switch, and Manual Fallback):
+
+![n8n Stage 1 Ingest and Kill-Switch](assets/n8n_stage1_ingest_killswitch.jpg)
+
+Stages 2 and 3 (Regex/CPV Triage, EU AI Classification, Pipedrive CRM, Price Floor Gate, and HITL-1/2/3):
+
+![n8n Stages 2 and 3 Triage and HITL](assets/n8n_stage2_3_triage_hitl.jpg)
+
 Importable anonymized workflow JSON: [workflows/n8n/nhe_rfq_and_tender_orchestration.json](workflows/n8n/nhe_rfq_and_tender_orchestration.json).
 
 Key safeguards built into the workflow:
