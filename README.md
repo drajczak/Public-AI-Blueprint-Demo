@@ -31,6 +31,8 @@ Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales suppo
 
 ### AS-IS process
 
+![BPMN 2.0 AS-IS Diagram](assets/02_process_as_is.svg)
+
 ```mermaid
 flowchart TD
     A["Inquiry (Web, Email, Chat), Field Visit, or Tender Report"] --> B{"Channel?"}
@@ -50,6 +52,8 @@ flowchart TD
 ```
 
 ### TO-BE process (n8n + Pipedrive + Google Sheets + Send-and-Wait HITL)
+
+![BPMN 2.0 TO-BE Diagram](assets/03_process_to_be.svg)
 
 ```mermaid
 flowchart TD
