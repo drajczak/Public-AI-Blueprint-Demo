@@ -1,0 +1,374 @@
+{
+  "name": "NHE - B2B RFQ, Tender Triage & Quote Orchestration (TO-BE)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nhe-rfq-ingest",
+        "options": {}
+      },
+      "id": "node-webhook-wp",
+      "name": "1. WordPress Form & Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260],
+      "webhookId": "nhe-rfq-ingest-placeholder"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "q": "label:nhe-rfq-and-tenders"
+        }
+      },
+      "id": "node-gmail-trigger",
+      "name": "1. Gmail Trigger (Tenders & Inquiries)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.1,
+      "position": [220, 460]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $vars.ai_enabled ?? true }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-kill-switch",
+      "name": "Kill-Switch: ai_enabled = true?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 360]
+    },
+    {
+      "parameters": {
+        "sendTo": "sales-support@nordic-heavy-equipment.example",
+        "subject": "[MANUAL FALLBACK] Nowe zgłoszenie do obsługi ręcznej",
+        "message": "Przełącznik ai_enabled jest wyłączony lub wystąpił błąd API. Obsłuż zgłoszenie ręcznie na szablonach Google Workspace."
+      },
+      "id": "node-manual-fallback",
+      "name": "Manual Fallback: Notify Sales Support",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [740, 580]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Anonymized Regex & CPV Pre-filter + GDPR PII Masking\nconst item = $input.first().json;\nconst rawText = (item.body || item.message || '').toString();\nconst cpvMatches = rawText.match(/\\b43[0-9]{6}-[0-9]\\b/g) || [];\nconst isTender = cpvMatches.length > 0 || /przetarg|zamówienie publiczne|swz/i.test(rawText);\n\n// B2C Data Minimization: keep only first_name, region_voivodeship, contact_email\nconst isB2B = Boolean(item.nip || item.company_name);\nconst sanitizedPayload = {\n  source_channel: item.source_channel || (isTender ? 'tender_email' : 'wordpress'),\n  is_tender: isTender,\n  cpv_codes: cpvMatches,\n  region_voivodeship: item.region_voivodeship || 'unassigned',\n  is_b2b: isB2B,\n  company_name: isB2B ? item.company_name : null,\n  nip: isB2B ? item.nip : null,\n  first_name: isB2B ? null : (item.first_name || 'Private Client'),\n  tender_url: item.tender_url || null,\n  masked_summary_input: rawText.replace(/[0-9]{9,11}/g, '[MASKED_ID]').slice(0, 2000)\n};\nreturn [{ json: sanitizedPayload }];"
+      },
+      "id": "node-code-prefilter",
+      "name": "2. Regex/CPV Filter & PII Minimization",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 240]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.is_tender }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-route-channel",
+      "name": "Route: Tender vs Direct Inquiry",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [980, 240]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.tender_url || 'https://example.invalid' }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "node-http-link-check",
+      "name": "2. Verify Tender Link (HTTP 200)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 120],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://eu-llm-gateway.example/v1/classify",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.masked_summary_input }}"
+            },
+            {
+              "name": "cpv_codes",
+              "value": "={{ $json.cpv_codes }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-ai-triage",
+      "name": "2. AI Tender Classification (EU Cloud)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1460, 120],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "sales-support@nordic-heavy-equipment.example",
+        "subject": "=[HITL-1] Weryfikacja przetargu ({{ $json.region_voivodeship }})",
+        "message": "=Sprawdź dopasowanie CPV, streszczenie AI oraz działanie linku przed wysłaniem do handlowca.\nLink: {{ $json.tender_url }}\nKody CPV: {{ $json.cpv_codes }}"
+      },
+      "id": "node-hitl-1",
+      "name": "3. HITL-1: Tender & Link Verification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1700, 120]
+    },
+    {
+      "parameters": {
+        "resource": "deal",
+        "operation": "create",
+        "title": "={{ ($json.company_name || $json.first_name) + ' - ' + $json.region_voivodeship }}",
+        "additionalFields": {
+          "status": "open"
+        }
+      },
+      "id": "node-pipedrive-create",
+      "name": "4. Pipedrive: Create Deal by Voivodeship",
+      "type": "n8n-nodes-base.pipedrive",
+      "typeVersion": 1,
+      "position": [1260, 360]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nhe-quote-config-hitl2",
+        "options": {}
+      },
+      "id": "node-webhook-hitl2",
+      "name": "3. HITL-2: Config & Margin Submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [1500, 360],
+      "webhookId": "nhe-quote-config-placeholder"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.proposed_price }}",
+              "operation": "smaller",
+              "value2": "={{ $json.base_price }}"
+            }
+          ]
+        }
+      },
+      "id": "node-price-gate",
+      "name": "Price Gate: Below Base Price?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1740, 360]
+    },
+    {
+      "parameters": {
+        "sendTo": "sales-director@nordic-heavy-equipment.example",
+        "subject": "=[AKCEPTACJA CENY] Oferta poniżej ceny bazowej (Deal #{{ $json.deal_id }})",
+        "message": "=Handlowiec wnioskuje o cenę {{ $json.proposed_price }} PLN przy cenie bazowej {{ $json.base_price }} PLN. Wymagana akceptacja przed wygenerowaniem PDF."
+      },
+      "id": "node-director-approval",
+      "name": "3. HITL: Sales Director Approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1980, 260]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Oferta handlowa NHE - {{ $json.machine_model }}",
+        "message": "=Szanowni Państwo,\n\nw załączniku przesyłamy przygotowaną ofertę PDF dla modelu {{ $json.machine_model }}.\n\n[HITL-3: Handlowiec weryfikuje załącznik PDF przed wysłaniem]"
+      },
+      "id": "node-hitl3-draft",
+      "name": "4. Generate PDF & Gmail Draft (HITL-3)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2220, 420]
+    }
+  ],
+  "connections": {
+    "1. WordPress Form & Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Kill-Switch: ai_enabled = true?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Gmail Trigger (Tenders & Inquiries)": {
+      "main": [
+        [
+          {
+            "node": "Kill-Switch: ai_enabled = true?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill-Switch: ai_enabled = true?": {
+      "main": [
+        [
+          {
+            "node": "2. Regex/CPV Filter & PII Minimization",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Fallback: Notify Sales Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Regex/CPV Filter & PII Minimization": {
+      "main": [
+        [
+          {
+            "node": "Route: Tender vs Direct Inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Tender vs Direct Inquiry": {
+      "main": [
+        [
+          {
+            "node": "2. Verify Tender Link (HTTP 200)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "4. Pipedrive: Create Deal by Voivodeship",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Verify Tender Link (HTTP 200)": {
+      "main": [
+        [
+          {
+            "node": "2. AI Tender Classification (EU Cloud)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. AI Tender Classification (EU Cloud)": {
+      "main": [
+        [
+          {
+            "node": "3. HITL-1: Tender & Link Verification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Fallback: Notify Sales Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Pipedrive: Create Deal by Voivodeship": {
+      "main": [
+        [
+          {
+            "node": "3. HITL-2: Config & Margin Submitted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. HITL-2: Config & Margin Submitted": {
+      "main": [
+        [
+          {
+            "node": "Price Gate: Below Base Price?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Gate: Below Base Price?": {
+      "main": [
+        [
+          {
+            "node": "3. HITL: Sales Director Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "4. Generate PDF & Gmail Draft (HITL-3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. HITL: Sales Director Approval": {
+      "main": [
+        [
+          {
+            "node": "4. Generate PDF & Gmail Draft (HITL-3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
