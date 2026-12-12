@@ -53,8 +53,8 @@
     {
       "parameters": {
         "sendTo": "sales-support@nordic-heavy-equipment.example",
-        "subject": "[MANUAL FALLBACK] Nowe zgłoszenie do obsługi ręcznej",
-        "message": "Przełącznik ai_enabled jest wyłączony lub wystąpił błąd API. Obsłuż zgłoszenie ręcznie na szablonach Google Workspace."
+        "subject": "[MANUAL FALLBACK] New inquiry requires manual handling",
+        "message": "The ai_enabled switch is off or an API error occurred. Handle this request manually using Google Workspace templates."
       },
       "id": "node-manual-fallback",
       "name": "Manual Fallback: Notify Sales Support",
@@ -64,7 +64,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Anonymized Regex & CPV Pre-filter + GDPR PII Masking\nconst item = $input.first().json;\nconst rawText = (item.body || item.message || '').toString();\nconst cpvMatches = rawText.match(/\\b43[0-9]{6}-[0-9]\\b/g) || [];\nconst isTender = cpvMatches.length > 0 || /przetarg|zamówienie publiczne|swz/i.test(rawText);\n\n// B2C Data Minimization: keep only first_name, region_voivodeship, contact_email\nconst isB2B = Boolean(item.nip || item.company_name);\nconst sanitizedPayload = {\n  source_channel: item.source_channel || (isTender ? 'tender_email' : 'wordpress'),\n  is_tender: isTender,\n  cpv_codes: cpvMatches,\n  region_voivodeship: item.region_voivodeship || 'unassigned',\n  is_b2b: isB2B,\n  company_name: isB2B ? item.company_name : null,\n  nip: isB2B ? item.nip : null,\n  first_name: isB2B ? null : (item.first_name || 'Private Client'),\n  tender_url: item.tender_url || null,\n  masked_summary_input: rawText.replace(/[0-9]{9,11}/g, '[MASKED_ID]').slice(0, 2000)\n};\nreturn [{ json: sanitizedPayload }];"
+        "jsCode": "// Anonymized Regex & CPV Pre-filter + GDPR PII Masking\nconst item = $input.first().json;\nconst rawText = (item.body || item.message || '').toString();\nconst cpvMatches = rawText.match(/\\b43[0-9]{6}-[0-9]\\b/g) || [];\nconst isTender = cpvMatches.length > 0 || /tender|rfp|public procurement|cpv/i.test(rawText);\n\n// B2C Data Minimization: keep only first_name, region_voivodeship, contact_email\nconst isB2B = Boolean(item.nip || item.company_name);\nconst sanitizedPayload = {\n  source_channel: item.source_channel || (isTender ? 'tender_email' : 'wordpress'),\n  is_tender: isTender,\n  cpv_codes: cpvMatches,\n  region_voivodeship: item.region_voivodeship || 'unassigned',\n  is_b2b: isB2B,\n  company_name: isB2B ? item.company_name : null,\n  nip: isB2B ? item.nip : null,\n  first_name: isB2B ? null : (item.first_name || 'Private Client'),\n  tender_url: item.tender_url || null,\n  masked_summary_input: rawText.replace(/[0-9]{9,11}/g, '[MASKED_ID]').slice(0, 2000)\n};\nreturn [{ json: sanitizedPayload }];"
       },
       "id": "node-code-prefilter",
       "name": "2. Regex/CPV Filter & PII Minimization",
@@ -134,8 +134,8 @@
     {
       "parameters": {
         "sendTo": "sales-support@nordic-heavy-equipment.example",
-        "subject": "=[HITL-1] Weryfikacja przetargu ({{ $json.region_voivodeship }})",
-        "message": "=Sprawdź dopasowanie CPV, streszczenie AI oraz działanie linku przed wysłaniem do handlowca.\nLink: {{ $json.tender_url }}\nKody CPV: {{ $json.cpv_codes }}"
+        "subject": "=[HITL-1] Tender verification ({{ $json.region_voivodeship }})",
+        "message": "=Verify CPV match, AI summary, and link status before routing to the regional sales rep.\nLink: {{ $json.tender_url }}\nCPV codes: {{ $json.cpv_codes }}"
       },
       "id": "node-hitl-1",
       "name": "3. HITL-1: Tender & Link Verification",
@@ -192,8 +192,8 @@
     {
       "parameters": {
         "sendTo": "sales-director@nordic-heavy-equipment.example",
-        "subject": "=[AKCEPTACJA CENY] Oferta poniżej ceny bazowej (Deal #{{ $json.deal_id }})",
-        "message": "=Handlowiec wnioskuje o cenę {{ $json.proposed_price }} PLN przy cenie bazowej {{ $json.base_price }} PLN. Wymagana akceptacja przed wygenerowaniem PDF."
+        "subject": "=[PRICE APPROVAL] Quote below base price (Deal #{{ $json.deal_id }})",
+        "message": "=Sales rep requested {{ $json.proposed_price }} PLN against base price {{ $json.base_price }} PLN. Director approval is required before PDF generation."
       },
       "id": "node-director-approval",
       "name": "3. HITL: Sales Director Approval",
@@ -204,8 +204,8 @@
     {
       "parameters": {
         "resource": "draft",
-        "subject": "=Oferta handlowa NHE - {{ $json.machine_model }}",
-        "message": "=Szanowni Państwo,\n\nw załączniku przesyłamy przygotowaną ofertę PDF dla modelu {{ $json.machine_model }}.\n\n[HITL-3: Handlowiec weryfikuje załącznik PDF przed wysłaniem]"
+        "subject": "=Commercial Quote NHE - {{ $json.machine_model }}",
+        "message": "=Dear Client,\n\nPlease find attached the prepared PDF quote for {{ $json.machine_model }}.\n\n[HITL-3: Sales rep verifies PDF attachment before sending]"
       },
       "id": "node-hitl3-draft",
       "name": "4. Generate PDF & Gmail Draft (HITL-3)",

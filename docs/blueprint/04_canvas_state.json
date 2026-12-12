@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "workflow_name": "Obsługa zapytań ofertowych, przetargów i generowanie ofert B2B (NHE)",
-    "named_owner": "Lider Operacyjny (Nordic Heavy Equipment Sp. z o.o.)",
-    "industry": "Sprzedaż i produkcja maszyn ciężkich (B2B Industrial Equipment)",
+    "workflow_name": "B2B Quote Handling, Tender Triage, and PDF Offer Generation (NHE)",
+    "named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o.)",
+    "industry": "Heavy Machinery Sales and Manufacturing (B2B Industrial Equipment)",
     "deployment_stage": "new design",
     "complexity": "hybrid team",
     "layer_order_mode": "source-first"
@@ -11,11 +11,11 @@
     "eu_ai_act_risk": "limited",
     "impact_feasibility_quadrant": "quick_win",
     "pillars_summary": {
-      "problem": "Ręczna weryfikacja 5 przetargów dziennie (2 h/dzień), ręczne składanie ok. 30 ofert PDF dziennie z rozproszonych plików Google Workspace oraz chaotyczny CRM MySQL.",
-      "volumes": "30 ofert/dzień (15 handlowców x 2/dzień), 5 przetargów/dzień, 1 zapytanie WWW/tydzień, 2 zapytania e-mail/miesiąc, 1 przetarg realizowany/miesiąc.",
-      "crm_target": "Pipedrive CRM (migracja z customowego MySQL, natywna integracja Google Workspace i n8n).",
-      "pricing_model": "Cena katalogowa (+10-20%) oraz cena bazowa/minimalna. Zejście poniżej ceny bazowej wymaga zgody Dyrektora Handlowego.",
-      "gdpr_minimization": "B2B: nazwa firmy, NIP, e-mail służbowy. B2C: imię, e-mail i województwo (bez pełnego adresu na etapie zapytania); maskowanie PII przed LLM."
+      "problem": "Manual review of 5 tenders/day (2 h/day), manual assembly of ~30 PDF quotes/day from scattered Google Workspace files, and an unmaintained legacy MySQL CRM.",
+      "volumes": "30 quotes/day (15 reps x 2/day), 5 tenders/day, 1 web inquiry/week, 2 email inquiries/month, 1 tender bid/month.",
+      "crm_target": "Pipedrive CRM (migrating from custom MySQL CRM; native Google Workspace sync and official n8n node).",
+      "pricing_model": "Catalog price (+10-20%) and base/minimum price. Any quote below base price requires Sales Director approval.",
+      "gdpr_minimization": "B2B: company name, tax ID (NIP), business email. B2C: first name, email, and voivodeship only at inquiry stage; PII masked before LLM calls."
     }
   },
   "bpmn": {
@@ -24,128 +24,128 @@
   },
   "layers_6s": {
     "S1_source": {
-      "S11_intent": "Skrócić czas obsługi zapytań, weryfikacji przetargów i składania ofert PDF o ponad 70%, przy zachowaniu pełnej kontroli człowieka nad ceną, marżą i relacją z klientem.",
-      "S12_core_value": "Wiedza inżynieryjna o maszynach ciężkich, negocjacje cenowe i relacje terenowe 15 handlowców oraz ocena ryzyka przetargowego.",
-      "S13_human_team": "15 handlowców terenowych (po 1 na województwo, śląskie i opolskie połączone), 5 pracowników wsparcia sprzedaży (1 na 3 handlowców), Marketing, Dyrektor Handlowy, Lider Operacyjny.",
+      "S11_intent": "Cut inquiry handling, tender triage, and PDF quote assembly time by over 70% while keeping full human control over pricing, margin, and client relationships.",
+      "S12_core_value": "Heavy machinery engineering knowledge, price negotiation, field relationships across 15 sales reps, and tender risk judgment.",
+      "S13_human_team": "15 field sales reps (1 per voivodeship, Silesia and Opole combined), 5 sales support specialists (1 per 3 reps), Marketing, Sales Director, Operations Leader.",
       "S14_atrophy_risks": [
-        "Ryzyko utraty umiejętności czytania pełnej dokumentacji przetargowej przy zbyt dużym zaufaniu do streszczeń AI.",
-        "Ryzyko bezrefleksyjnego akceptowania sugerowanych konfiguracji maszyn przez nowych handlowców."
+        "Risk of losing full tender-reading discipline if staff over-rely on AI summaries.",
+        "Risk of junior reps accepting suggested machine configurations without independent engineering checks."
       ]
     },
     "S2_success": {
-      "S21_outcome": "Każde zapytanie z WWW, poczty i platform przetargowych trafia w mniej niż 2 minuty do właściwego handlowca w Pipedrive, a oferta PDF powstaje w poniżej 10 minut po akceptacji HITL.",
-      "S22_audience": "Klienci B2B i B2C (odbiorcy ofert PDF), 15 handlowców terenowych, 5 osób wsparcia sprzedaży oraz Dyrektor Handlowy.",
-      "S23_context": "Spółka przemysłowa średniej wielkości w Polsce, rozproszone arkusze Google Workspace, migracja z przestarzałego CRM MySQL do Pipedrive, wymóg przetwarzania w chmurze w UE.",
+      "S21_outcome": "Every web, email, and tender inquiry reaches the assigned rep in Pipedrive in under 2 minutes, and each PDF quote is generated in under 10 minutes after HITL config.",
+      "S22_audience": "B2B and B2C clients (PDF quote recipients), 15 field sales reps, 5 sales support specialists, and the Sales Director.",
+      "S23_context": "Mid-sized Polish industrial company, scattered Google Workspace files, migrating from legacy MySQL CRM to Pipedrive, EU cloud data residency required.",
       "S24_quality_bar": {
         "good_examples": [
-          "Przetarg z poprawnym kodem CPV, działającym linkiem HTTP 200 i przypisaniem do właściwego województwa trafia do kolejki HITL-1 w < 2 min.",
-          "Oferta PDF wygenerowana ze zunifikowanego cennika zawiera dokładne kwoty katalogowe/bazowe i czeka w szkicu Gmail na akceptację HITL-3."
+          "A tender with a valid CPV code, HTTP 200 link, and matching voivodeship reaches the HITL-1 queue in under 2 minutes.",
+          "A PDF quote built from the unified price list shows exact catalog/base prices and waits in Gmail drafts for HITL-3 approval."
         ],
         "bad_examples": [
-          "Wysłanie oferty PDF poniżej ceny bazowej bez zarejestrowanej zgody Dyrektora Handlowego.",
-          "Przekazanie do handlowca raportu przetargowego z niedziałającym linkiem lub błędnie przypisanym województwem.",
-          "Przesłanie pełnego adresu zamieszkania osoby prywatnej do zewnętrznego modelu LLM."
+          "Sending a PDF quote below base price without recorded Sales Director approval.",
+          "Routing a tender report with a broken link or wrong voivodeship to a sales rep.",
+          "Sending a private individual's full home address to an external LLM."
         ]
       },
-      "S25_business_target": "Oszczędność 220 do 300 roboczogodzin miesięcznie, skrócenie triage przetargów ze 120 min do < 20 min dziennie oraz 100% kompletności lejka w Pipedrive."
+      "S25_business_target": "Recover 220 to 300 team hours per month, cut tender triage from 120 min to under 20 min per day, and achieve 100% pipeline completeness in Pipedrive."
     },
     "S3_safety": {
-      "S31_named_owner": "Lider Operacyjny (Nordic Heavy Equipment Sp. z o.o.)",
+      "S31_named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o.)",
       "S32_constraints": [
-        "Zakaz automatycznego wysyłania jakichkolwiek ofert PDF lub wiadomości e-mail do klientów bez akceptacji HITL-3.",
-        "Zakaz generowania i wysyłania wyceny poniżej ceny bazowej (minimalnej) bez jawnej akceptacji Dyrektora Handlowego.",
-        "Zakaz wysyłania niemaskowanych danych osobowych osób prywatnych (B2C) poza imię i województwo do modeli LLM."
+        "Never send any PDF quote or email to a client automatically without HITL-3 approval.",
+        "Never generate or dispatch a quote below base (minimum) price without explicit Sales Director approval.",
+        "Never send unmasked B2C personal data beyond first name and voivodeship to LLM APIs."
       ],
-      "S33_safety_bar": "Zero wysłanych ofert bez zatwierdzenia człowieka (0%), 100% weryfikacji kodów HTTP linków przetargowych przed HITL-1 i pełna zgodność z rezydencją danych w UE.",
+      "S33_safety_bar": "Zero unapproved client sends (0%), 100% HTTP status checks on tender links before HITL-1, and full EU data residency.",
       "S34_validation_checklist": [
-        "Sprawdź obecność pól wymaganych (województwo, kanał, NIP dla B2B).",
-        "Zweryfikuj status HTTP 200 dla każdego linku przetargowego.",
-        "Porównaj proponowaną cenę netto z tabelą cen bazowych przed generowaniem PDF."
+        "Verify required input fields (voivodeship, channel, tax ID for B2B).",
+        "Verify HTTP 200 status for every tender URL.",
+        "Compare proposed net price against the base price table before PDF generation."
       ],
-      "S35_explainability": "Każda karta przetargu w Pipedrive i powiadomieniu HITL-1 zawiera dopasowane kody CPV, wyciąg słów kluczowych Regex oraz uzasadnienie klasyfikacji AI.",
+      "S35_explainability": "Every tender card in Pipedrive and HITL-1 notification includes matched CPV codes, Regex keyword hits, and the AI classification rationale.",
       "S36_tech_vs_human_gate": {
         "technical_gates": [
-          "Walidacja schematu JSON i obecności województwa",
-          "Sprawdzenie statusu HTTP linków przetargowych",
-          "Deterministyczne sprawdzenie progu ceny bazowej w arkuszu cennika"
+          "JSON schema and voivodeship presence check",
+          "HTTP 200 verification for tender links",
+          "Deterministic base-price floor check against the price list"
         ],
         "human_gates": [
-          "HITL-1: Weryfikacja przetargu i linków przed wysyłką do handlowca",
-          "HITL-2: Dobór konfiguracji maszyny i marży przez handlowca (+ Dyrektor Handlowy poniżej ceny bazowej)",
-          "HITL-3: Zatwierdzenie gotowego PDF i szkicu maila przed wysyłką do klienta"
+          "HITL-1: Verify tender fit and links before routing to sales rep",
+          "HITL-2: Rep selects machine configuration and margin (+ Sales Director approval if below base price)",
+          "HITL-3: Rep approves generated PDF quote and Gmail draft before sending"
         ]
       },
-      "S37_decision_log": "Rejestr w Pipedrive i bazie logów n8n zapisujący ID sprawy, znacznik czasu, wynik filtru Regex/CPV, decyzje HITL-1/2/3 oraz akceptację Dyrektora Handlowego.",
-      "S38_access_scope": "Zasada najmniejszych uprawnień (Least Privilege): n8n ma dostęp tylko do dedykowanego folderu cenników Google Drive (odczyt), szkiców Gmail (brak uprawnień auto-send na etapie generowania) oraz wybranych pól w Pipedrive.",
+      "S37_decision_log": "Audit log in Pipedrive and n8n storing case ID, timestamp, Regex/CPV filter output, HITL-1/2/3 decisions, and Sales Director approvals.",
+      "S38_access_scope": "Least privilege: n8n has read-only access to the Google Drive price-list folder, Gmail draft creation only (no auto-send before HITL-3), and scoped Pipedrive deal fields.",
       "S39_input_contract": {
         "required_fields": ["source_channel", "region_voivodeship", "inquiry_type", "contact_email"],
         "b2b_fields": ["company_name", "nip"],
         "b2c_minimized_fields": ["first_name", "region_voivodeship", "contact_email"]
       },
-      "S3A_retirement_criteria": "Wstrzymanie lub wycofanie automatyzacji przy > 5% błędnych przypisań terytorialnych w miesiącu, dwóch incydentach cenowych lub zmianie regulacji wymagającej on-premise."
+      "S3A_retirement_criteria": "Pause or retire automation if monthly region-routing errors exceed 5%, two pricing-gate incidents occur, or regulation requires on-premise hosting."
     },
     "S4_steering": {
       "autonomy_level": "human_in_the_loop",
       "S41_decision_rights": {
-        "ai_agent_and_n8n": "Wstępna klasyfikacja przetargów po Python Regex/CPV, ekstrakcja województwa, tworzenie szans w Pipedrive oraz generowanie roboczego PDF i szkicu e-mail.",
-        "sales_support": "Weryfikacja HITL-1 przetargów i obsługa kolejki awaryjnej.",
-        "sales_rep": "Dobór konfiguracji maszyny, marży (HITL-2) oraz ostateczna wysyłka oferty (HITL-3).",
-        "sales_director": "Wiążąca decyzja przy każdej cenie poniżej ceny bazowej (minimalnej).",
-        "ops_leader": "Zarządzanie przełącznikiem ai_enabled oraz eskalacjami SLA."
+        "ai_agent_and_n8n": "Pre-classify tenders after Python Regex/CPV, extract voivodeship, create Pipedrive deals, and generate PDF + Gmail drafts.",
+        "sales_support": "Perform HITL-1 tender verification and handle the manual fallback queue.",
+        "sales_rep": "Select machine config and margin (HITL-2) and approve final client dispatch (HITL-3).",
+        "sales_director": "Final binding approval on any price below base (minimum) price.",
+        "ops_leader": "Own the global ai_enabled switch and SLA escalations."
       },
       "S42_dependencies": {
         "upstream": [
-          "Formularz i czat WordPress (webhook)",
-          "Raporty e-mail z platform przetargowych + skrypt Python Regex/CPV",
-          "Ustrukturyzowany cennik w Google Workspace (ceny katalogowe i bazowe)"
+          "WordPress contact form and chat (webhook)",
+          "Tender platform email reports + Python Regex/CPV script",
+          "Centralized Google Workspace price list (catalog and base prices)"
         ],
         "downstream": [
-          "Pipedrive CRM (etapy lejka i przypisanie handlowców)",
-          "Gmail API (szkic oferty z załącznikiem PDF)",
-          "Archiwum logów audytowych ISO 42001"
+          "Pipedrive CRM (pipeline stages and regional rep assignment)",
+          "Gmail API (quote draft with PDF attachment)",
+          "ISO/IEC 42001 audit log archive"
         ]
       }
     },
     "S5_switch": {
       "S51_exception_table": [
         {
-          "trigger": "Błąd API modelu LLM lub przekroczenie limitu czasu (timeout > 30 s)",
+          "trigger": "LLM API error or timeout (> 30 s)",
           "action": "PAUSE",
-          "sla": "15 minut",
-          "owner": "Wsparcie Sprzedaży"
+          "sla": "15 minutes",
+          "owner": "Sales Support"
         },
         {
-          "trigger": "Niedziałający link przetargowy (HTTP != 200) lub brak kodu CPV",
+          "trigger": "Broken tender link (HTTP != 200) or missing CPV code",
           "action": "CONTINUE WITH FLAG",
-          "sla": "2 godziny",
-          "owner": "Wsparcie Sprzedaży (HITL-1)"
+          "sla": "2 hours",
+          "owner": "Sales Support (HITL-1)"
         },
         {
-          "trigger": "Brak odpowiedzi na HITL-1 w ciągu 4 godzin roboczych",
+          "trigger": "No HITL-1 response within 4 business hours",
           "action": "PAUSE",
-          "sla": "1 godzina po eskalacji",
-          "owner": "Lider Operacyjny"
+          "sla": "1 hour after escalation",
+          "owner": "Operations Leader"
         },
         {
-          "trigger": "Brak jednoznacznego województwa w zapytaniu",
+          "trigger": "Missing or ambiguous voivodeship in inquiry",
           "action": "PARTIAL DELIVERY",
-          "sla": "30 minut",
-          "owner": "Marketing / Wsparcie Sprzedaży"
+          "sla": "30 minutes",
+          "owner": "Marketing / Sales Support"
         }
       ],
       "S52_default_state": "PAUSE",
-      "S53_secondary_escalation": "Po przekroczeniu SLA (4 h) na etapie HITL-1 lub błędzie routingu powiadomienie trafia do Lidera Operacyjnego, który ręcznie przypisuje sprawę w Pipedrive.",
-      "S54_manual_fallback": "Flaga konfiguracyjna ai_enabled = false w n8n natychmiast kieruje wszystkie nowe zapytania i raporty przetargowe do kolejki ręcznej Wsparcia Sprzedaży i Marketingu z wykorzystaniem szablonów Google Workspace."
+      "S53_secondary_escalation": "If HITL-1 exceeds the 4-hour SLA or routing fails, n8n alerts the Operations Leader, who manually assigns the deal in Pipedrive.",
+      "S54_manual_fallback": "Setting ai_enabled = false in n8n routes all incoming inquiries and tender reports to the manual Sales Support and Marketing queue using Google Workspace templates."
     },
     "S6_sharpen": {
-      "S61_spot_check": "Cotygodniowy przegląd losowych 10% wygenerowanych ofert PDF oraz odrzuconych przetargów przez Lidera Operacyjnego i przedstawiciela Wsparcia Sprzedaży.",
-      "S62_automated_validation": "Automatyczne testy w n8n przed każdym etapem: walidacja schematu JSON wejścia, weryfikacja kodów HTTP linków przetargowych oraz twarda reguła porównania ceny z ceną bazową.",
-      "S63_expert_review": "Comiesięczna kalibracja słów kluczowych Regex, kodów CPV oraz promptów klasyfikujących z udziałem Dyrektora Handlowego i 2 starszych handlowców.",
-      "S64_post_incident": "Zasada Solve for N, Not for 1: każdy błąd przypisania regionu lub wyceny skutkuje aktualizacją reguł cennika, słownika województw lub promptu systemowego, a nie ręczną poprawką pojedynczego rekordu.",
-      "S65_drift_monitor": "Miesięczny monitoring trafności klasyfikacji przetargów (odsetek akceptacji HITL-1), dokładności routingu województw oraz wskaźnika ręcznych poprawek w szkicach PDF.",
-      "S66_human_layer_index": "Kwartalny audyt kompetencji zespołu: weryfikacja, czy handlowcy i wsparcie nadal potrafią samodzielnie kwalifikować przetargi i liczyć marże w trybie Manual Fallback.",
-      "S67_governance_metrics": "Śledzenie 100% pokrycia bramkami HITL-1/2/3, czasu akceptacji Dyrektora Handlowego poniżej ceny bazowej oraz liczby uruchomień przełącznika ai_enabled = false.",
-      "S68_business_indicator": "Miesięczna liczba roboczogodzin zaoszczędzonych na triage przetargów i składaniu PDF, średni czas odpowiedzi na leada (< 30 min) oraz kompletność lejka w Pipedrive (cel: 100%)."
+      "S61_spot_check": "Weekly review of 10% random generated PDF quotes and rejected tenders by the Operations Leader and Sales Support.",
+      "S62_automated_validation": "Automated n8n checks before each stage: input JSON schema validation, HTTP 200 link checks, and deterministic base-price floor comparison.",
+      "S63_expert_review": "Monthly calibration of Regex keywords, CPV codes, and classification prompts with the Sales Director and two senior sales reps.",
+      "S64_post_incident": "Solve for N, Not for 1: every region-routing or pricing-template error updates the price list, voivodeship dictionary, or system prompt rather than patching one record.",
+      "S65_drift_monitor": "Monthly tracking of tender classification precision (HITL-1 acceptance rate), voivodeship routing accuracy, and manual edit rate on PDF drafts.",
+      "S66_human_layer_index": "Quarterly skills check confirming sales reps and support staff can still qualify tenders and calculate margins manually in Manual Fallback mode.",
+      "S67_governance_metrics": "Track 100% HITL-1/2/3 gate coverage, Sales Director approval turnaround time, and ai_enabled = false activation count.",
+      "S68_business_indicator": "Monthly hours saved on tender triage and PDF assembly, average lead response time (< 30 min), and Pipedrive pipeline completeness (target: 100%)."
     }
   }
 }
