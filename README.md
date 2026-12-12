@@ -2,7 +2,7 @@
 
 Pre-configuration AI blueprint and n8n demo for B2B quote handling and tender triage, modeled on a **fictional company** (*Nordic Heavy Equipment Sp. z o.o.*, NHE).
 
-This repository uses Pascal Bornet's **6S Orchestration Design Canvas** and **Human Layer Index** from *The Human-Agent Orchestrator* (2026, [pascalbornet.com/ai-frameworks](https://pascalbornet.com/ai-frameworks/)), organized into an adapted 3-tier sequence (**Foundation -> Design -> Configuration**) before building in n8n.
+This repository uses the **6S Orchestration Design Canvas**: 33 fields across 6 layers (`S1 Source`, `S2 Success`, `S3 Safety`, `S4 Steering`, `S5 Switch`, `S6 Sharpen`) and **Human Layer Index** from Pascal Bornet's *The Human-Agent Orchestrator* (2026, [pascalbornet.com/ai-frameworks](https://pascalbornet.com/ai-frameworks/)), organized within an adapted 3-tier delivery model (**Foundation -> Design -> Configuration**) before building in n8n.
 
 > **Methodology legend:** **Atrophy** = loss of human domain skills from over-relying on AI; **Human Layer Index** = quarterly check that staff can still run the process manually; **Solve for N, Not for 1** = fix shared rules, sheets, or prompts rather than patching single records.
 
@@ -23,8 +23,8 @@ Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales suppo
 | Daily tender triage (~110/month) | ~44 h/month (~120 min/day) | ~7 h/month (< 20 min/day via HITL-1) |
 | Web/email lead routing (~6/month) | Manual by marketing (hours/days) | < 2 min (low-volume quick win) |
 | Reallocated capacity | Baseline | **310 to 365 h/month** (~31,000 to 36,500 PLN/mo at 100 PLN/h; capacity, not cash) |
-| Estimated CapEx & payback | Baseline | **80 to 110 h** (~12,000 to 16,500 PLN); ~1 to 2 months payback (incl. ramp & OpEx) |
-| Unapproved below-base discounts | Possible by human error | **0%** (Google Sheets floor + Director Send-and-Wait gate) |
+| Estimated CapEx & payback | Baseline | **80 to 110 h** (~12,000 to 16,500 PLN at 150 PLN/h); ~1 to 2 months payback (incl. ramp & OpEx) |
+| Unapproved below-base discounts | Possible by human error | **0%** (Director approves `< base`; Sales Support reviews all other quotes) |
 
 ---
 
@@ -32,7 +32,9 @@ Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales suppo
 
 ### AS-IS process
 
-![BPMN 2.0 AS-IS Diagram](assets/02_process_as_is.svg)
+<a href="assets/02_process_as_is.svg"><img src="assets/02_process_as_is.svg" alt="BPMN 2.0 AS-IS Diagram" width="100%"></a>
+
+*(Click diagram to open full-size SVG)*
 
 ```mermaid
 flowchart TD
@@ -54,32 +56,36 @@ flowchart TD
 
 ### TO-BE process (n8n + Pipedrive + Google Sheets + Send-and-Wait HITL)
 
-![BPMN 2.0 TO-BE Diagram](assets/03_process_to_be.svg)
+<a href="assets/03_process_to_be.svg"><img src="assets/03_process_to_be.svg" alt="BPMN 2.0 TO-BE Diagram" width="100%"></a>
+
+*(Click diagram to open full-size SVG)*
 
 ```mermaid
 flowchart TD
     S1["Trigger 1: Header-Auth Webhook"] --> KS{"ai_enabled = true? (Fail-Closed)"}
     S2["Trigger 2: Pipedrive Stage Change -> Get Deal"] --> KS
     KS -->|"No / Unset (PAUSE)"| MF["Manual Fallback: Sales Support Queue"]
-    KS -->|"Yes"| P0["n8n: Parse v1/v2 Payload, CPV Filter & Mask PII"]
+    KS -->|"Yes"| P0["n8n: Parse v1/v2 Payload, CPV Filter & Mask IDs"]
     P0 --> R{"Route: Tender, New Lead, or Quote?"}
-    R -->|"New Lead (Web / Email)"| LD["Create Regional Lead Deal in Pipedrive (owner_id)"]
+    R -->|"New Lead (Web / Email)"| LD["Create Regional Lead Deal (16 Voivodeships)"]
     R -->|"Tender"| L1["Check Link HTTP 200"]
     L1 -->|"Not 200"| FL["Flag Broken Link & Continue (S51)"]
-    L1 -->|"200 OK"| AI["EU LLM Classify Tender (Masked PII)"]
+    L1 -->|"200 OK"| AI["EU-Hosted LLM Classify Tender (Masked IDs)"]
     FL --> AI
     AI -->|"Error"| MF
-    AI --> H1["HITL-1: Send-and-Wait Tender Approval (4h)"]
+    AI --> H1["HITL-1 (Sales Support): Tender Approval (4h)"]
     H1 -->|"Rejected"| AR["Log Rejected Tender"]
-    H1 -->|"Timeout 4h"| ES["Escalate to Operations Leader (S53)"]
+    H1 -->|"Timeout 4h"| ES1["Escalate Tender Timeout to Ops Leader"]
     H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive"]
     R -->|"Quote (Field Visit / HITL-2)"| GS["Google Sheets: Filtered Lookup (alwaysOutputData)"]
-    GS --> G1{"Missing Model/Price, NaN, or < base_price?"}
-    G1 -->|"Yes (Fail-Closed)"| DH["HITL-2b: Director Send-and-Wait Gate (4h)"]
-    DH -->|"Rejected"| RJ["Notify Deal Owner: Re-enter Stage 2 After Edit"]
-    DH -->|"Timeout 4h"| ES
-    DH -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Deal Stage"]
-    G1 -->|"No"| DR
+    GS --> G1{"Valid price < base_price?"}
+    G1 -->|"Yes (< base ONLY)"| DH["HITL-2b (Sales Director): Approve Discount (4h)"]
+    G1 -->|"No (>= base or missing)"| SH["HITL-2c (Sales Support): Review Quote (4h)"]
+    DH --> QD{"Quote Approved?"}
+    SH --> QD
+    QD -->|"Rejected"| RJ["Notify Deal Owner: Re-enter Stage 2 After Edit"]
+    QD -->|"Timeout 4h"| ES2["Escalate Quote Timeout to Ops Leader"]
+    QD -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Deal Stage"]
 ```
 
 ---
@@ -88,26 +94,27 @@ flowchart TD
 
 ![NHE n8n Orchestration Overview](assets/nhe_n8n_workflow_overview.svg)
 
-Zones 1 and 2 (Header-Auth Webhook, Pipedrive Stage Guard & Get Deal, Fail-Closed Kill-Switch, PII Masking, and Regional Lead Routing):
+Zones 1 and 2 (Header-Auth Webhook, Pipedrive Stage Guard & Get Deal, Fail-Closed Kill-Switch, ID Masking, and 16-Region Lead Routing):
 
-![n8n Zones 1 and 2 Ingest and Lead Routing](assets/n8n_stage1_ingest_killswitch.png)
+![n8n Zones 1 and 2 Ingest and Lead Routing](assets/n8n_zones_1_2_ingest_routing.png)
 
-Zones 3 and 4 (Tender HTTP 200 Check, EU LLM Triage, Filtered Google Sheets Base-Price Lookup, 3-Way Send-and-Wait Approvals, and 4h Timeout Escalation):
+Zones 3 and 4 (Tender HTTP 200 Check, EU-Hosted LLM Triage, Filtered Google Sheets Base-Price Lookup, Director `< Base` vs Sales Support HITL, and Local 4h Timeout Escalation):
 
-![n8n Zones 3 and 4 Tender and Quote Bands](assets/n8n_stage2_3_triage_hitl.jpg)
+![n8n Zones 3 and 4 Tender and Quote Bands](assets/n8n_zones_3_4_tender_quote.jpg)
 
-> **Note on warning badges:** Red exclamation icons on Pipedrive and Header-Auth Webhook nodes indicate credentials intentionally left unwired for safe public export.
+> **Note on warning badges & layout:** Red exclamation icons on Pipedrive and Header-Auth Webhook nodes indicate credentials intentionally left unwired for safe public export.
 
-Exported 25-node n8n workflow JSON (25 functional nodes + 4 stage zones): [workflows/n8n/nhe_rfq_and_tender_orchestration.json](workflows/n8n/nhe_rfq_and_tender_orchestration.json).
+Exported 27-node n8n workflow JSON (27 functional nodes + 4 stage zones): [workflows/n8n/nhe_rfq_and_tender_orchestration.json](workflows/n8n/nhe_rfq_and_tender_orchestration.json).
 
 ---
 
 ## Known limitations and what is mocked
 
 1. **Fictional company:** *Nordic Heavy Equipment Sp. z o.o.* is a fictional industrial company modeled on real B2B sales mechanics without any proprietary client data, prices, or endpoints.
-2. **Placeholder external endpoints, custom hashes & credentials:** The n8n export strips personal credential IDs and uses placeholder URLs (`eu-llm-gateway.example`, `NHE_PRICE_LIST_SHEET_ID`). In a live Pipedrive tenant, `machine_model` and `region_voivodeship` map to 40-character custom-field hash keys fetched by node `1b3` (`Get Deal`).
-3. **PDF rendering, audit log & stage timing:** The Gmail draft node prepares the clean client message; attaching a rendered binary PDF requires connecting an HTML-to-PDF or Google Docs export node. Audit logging (`S37`) relies on n8n execution history in this demo (production adds an append-only DB/Data Table write on every HITL decision). Node `4e` sets the deal stage to `Draft Ready` before manual HITL-3 dispatch; re-triggering after a rejected discount requires moving the deal back to Stage 1 and re-entering Stage 2 (`Quote-Ready`).
-4. **Clock-time SLA & n8n `$vars`:** `limitWaitTime` in `sendAndWait` counts 4 clock hours rather than business hours. Using `$vars.ai_enabled` requires a paid n8n plan (on Community Edition, replace with a Data Table or environment lookup).
+2. **Placeholder external endpoints, custom hashes & credentials:** The n8n export strips personal credential IDs and uses placeholder URLs (`eu-llm-gateway.example`, `NHE_PRICE_LIST_SHEET_ID`) and placeholder Pipedrive custom-field keys (`MODEL_FIELD_KEY = 'cf_machine_model_hash_demo'`, `REGION_FIELD_KEY = 'cf_voivodeship_hash_demo'`). Replace these constants in node `2a` with your tenant's 40-character Pipedrive field hashes.
+3. **Regex ID masking vs free-text PII:** B2C intake excludes street addresses, and node `2a` masks Polish NIP, email addresses, and 9-digit phone numbers via regex before calling the EU LLM. Free-text names or addresses typed inside an unstructured message body are not NER-redacted in this demo.
+4. **PDF rendering, audit log & stage timing:** The Gmail draft node prepares the clean client message; attaching a rendered binary PDF requires connecting an HTML-to-PDF or Google Docs export node. Audit logging (`S37`) relies on n8n execution history in this demo (production adds an append-only DB/Data Table write on every HITL decision). Node `4e` sets the deal stage to `Draft Ready` before manual HITL-3 dispatch; re-triggering after a returned quote requires moving the deal back to Stage 1 and re-entering Stage 2 (`Quote-Ready`).
+5. **Clock-time SLA & n8n `$vars`:** `limitWaitTime` in `sendAndWait` counts 4 clock hours rather than business hours. Using `$vars.ai_enabled` requires a paid n8n plan (on Community Edition, replace with a Data Table or environment lookup).
 
 ---
 

@@ -14,9 +14,9 @@
       "problem": "Manual review of ~5 tenders/day (~2 h/day), manual assembly of ~30 PDF quotes/day (~440 h/month) from scattered Google Workspace files, and manual Pipedrive pipeline updates.",
       "volumes": "30 quotes/day (~660/month from 15 field reps), ~5 tenders/day (~110/month), 1 web inquiry/week (~4/month), 2 email inquiries/month, 1 tender bid/month (~776 total runs/month).",
       "crm_target": "Pipedrive CRM (existing pipeline; native Google Workspace sync and official n8n trigger/action nodes).",
-      "pricing_model": "Catalog price (+10-20%) and authoritative base/minimum price stored in Google Sheets. Quoting below sheet base price requires Sales Director Send-and-Wait approval.",
+      "pricing_model": "Catalog price (+10-20%) and authoritative base/minimum price stored in Google Sheets. Sales Director receives ONLY quotes below sheet base price (HITL-2b); all other quotes (>= base price or missing data) route to Sales Support HITL (HITL-2c).",
       "eu_ai_act_note": "Minimal risk (internal B2B triage and drafting). Human oversight is a voluntary governance practice; Art. 50 transparency applies only if the WordPress chat uses AI.",
-      "gdpr_minimization": "B2B: company name, tax ID (NIP), business email. B2C: first name, email, and voivodeship only at intake; NIP/email/IDs masked via regex before LLM calls."
+      "gdpr_minimization": "B2B: company name, tax ID (NIP), business email. B2C: first name, email, and voivodeship only at intake; NIP, email, and 9-digit phone numbers masked via regex before LLM calls."
     }
   },
   "bpmn": {
@@ -45,7 +45,7 @@
         "bad_examples": [
           "Creating a Gmail quote draft below the Google Sheets base price without recorded Sales Director approval.",
           "Passing a tender with HTTP != 200 to an LLM or rep without flagging the broken link.",
-          "Sending unmasked NIP, email, or B2C street addresses to an external LLM."
+          "Sending unmasked NIP, email, 9-digit phone numbers, or B2C street addresses to an external LLM."
         ]
       },
       "S25_business_target": "Recover 310 to 365 hours per month (~31,000 to 36,500 PLN/month at 100 PLN/h blended rate) and reach 100% pipeline completeness in Pipedrive."
@@ -54,8 +54,8 @@
       "S31_named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o. - fictional)",
       "S32_constraints": [
         "Never send any quote or email to a client automatically without HITL-3 rep review.",
-        "Never proceed below the Google Sheets base price without explicit Sales Director Send-and-Wait approval.",
-        "Never send unmasked NIP, email, or B2C personal data beyond first name and voivodeship to LLM APIs."
+        "Never proceed below the Google Sheets base price without explicit Sales Director Send-and-Wait approval (all other quotes require Sales Support HITL review).",
+        "Never collect B2C street addresses at intake; always mask NIP, email, and 9-digit phone numbers via regex before LLM calls."
       ],
       "S33_safety_bar": "Zero unapproved client sends (0%), 100% HTTP 200 status checks on tender links before LLM/HITL-1, and full EU data residency.",
       "S34_validation_checklist": [
@@ -71,12 +71,12 @@
           "Authoritative Google Sheets base_price comparison"
         ],
         "human_gates": [
-          "HITL-1: Send-and-Wait tender approval before creating a Pipedrive tender bid deal",
-          "HITL-2 / HITL-2b: Rep selects config/price in Pipedrive (+ Sales Director Send-and-Wait approval if below sheet base price)",
-          "HITL-3: Rep attaches rendered PDF to Gmail draft and approves send"
+          "HITL-1 (Sales Support): Send-and-Wait tender approval before creating a Pipedrive tender bid deal",
+          "HITL-2b (Sales Director) / HITL-2c (Sales Support): Director approves ONLY below-base quotes; Sales Support reviews all standard (>= base) or missing-data quotes",
+          "HITL-3 (Sales Rep): Rep attaches rendered PDF to Gmail draft and approves send"
         ]
       },
-      "S37_decision_log": "Audit log in Pipedrive and n8n storing case ID, timestamp, CPV filter output, HITL-1/2b/3 decisions, aligned with ISO/IEC 42001 practices.",
+      "S37_decision_log": "Execution history in n8n (demo baseline); production deployment adds an append-only audit table in Pipedrive/DB aligned with ISO/IEC 42001 practices.",
       "S38_access_scope": "Least privilege: n8n has read-only access to the Google Sheets price list, Gmail draft creation only (no auto-send), and scoped Pipedrive deal fields.",
       "S39_input_contract": {
         "required_fields": ["source_channel", "region_voivodeship", "inquiry_type", "contact_email"],

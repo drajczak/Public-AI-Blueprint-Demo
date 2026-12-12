@@ -31,7 +31,7 @@
       <bpmn:lane id="Lane_SalesDirector" name="Sales Director">
         <bpmn:flowNodeRef>Task_ApproveDiscount_ASIS</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_LegacySystems" name="Current Systems (Google Workspace, Pipedrive CRM, Python Script)">
+      <bpmn:lane id="Lane_LegacySystems" name="Systems (Workspace, Pipedrive, CPV)">
         <bpmn:flowNodeRef>Task_PythonCPV_ASIS</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
@@ -52,9 +52,9 @@
     <bpmn:userTask id="Task_UpdateCRM_ASIS" name="Manually update deal stage in Pipedrive CRM" />
     <bpmn:endEvent id="End_OfferSent_ASIS" name="Quote sent" />
     <bpmn:sequenceFlow id="Flow_ASIS_1" sourceRef="Start_ASIS" targetRef="Gateway_Channel_ASIS" />
-    <bpmn:sequenceFlow id="Flow_ASIS_2" name="Web / Chat" sourceRef="Gateway_Channel_ASIS" targetRef="Task_MarketingForward" />
+    <bpmn:sequenceFlow id="Flow_ASIS_2" name="Web / Chat / Direct Email" sourceRef="Gateway_Channel_ASIS" targetRef="Task_MarketingForward" />
     <bpmn:sequenceFlow id="Flow_ASIS_3" name="Tender (Email)" sourceRef="Gateway_Channel_ASIS" targetRef="Task_PythonCPV_ASIS" />
-    <bpmn:sequenceFlow id="Flow_ASIS_4" name="Visit / Phone / Email" sourceRef="Gateway_Channel_ASIS" targetRef="Task_ManualCRM_Entry" />
+    <bpmn:sequenceFlow id="Flow_ASIS_4" name="Field Visit / Phone" sourceRef="Gateway_Channel_ASIS" targetRef="Task_ManualCRM_Entry" />
     <bpmn:sequenceFlow id="Flow_ASIS_5" sourceRef="Task_MarketingForward" targetRef="Task_ManualCRM_Entry" />
     <bpmn:sequenceFlow id="Flow_ASIS_6" sourceRef="Task_PythonCPV_ASIS" targetRef="Task_VerifyTenders_ASIS" />
     <bpmn:sequenceFlow id="Flow_ASIS_7" sourceRef="Task_VerifyTenders_ASIS" targetRef="Gateway_TenderFit_ASIS" />
@@ -73,175 +73,175 @@
   <bpmndi:BPMNDiagram id="BPMNDiagram_02_process_as_is">
     <bpmndi:BPMNPlane id="BPMNPlane_02_process_as_is" bpmnElement="Collaboration_NHE_AS_IS">
       <bpmndi:BPMNShape id="Participant_External_ASIS_di" bpmnElement="Participant_External_ASIS" isHorizontal="true">
-        <dc:Bounds x="40" y="40" width="2110" height="80" />
+        <dc:Bounds x="40" y="40" width="2020" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Participant_NHE_ASIS_di" bpmnElement="Participant_NHE_ASIS" isHorizontal="true">
-        <dc:Bounds x="40" y="170" width="2110" height="960" />
+        <dc:Bounds x="40" y="170" width="2020" height="960" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Marketing_di" bpmnElement="Lane_Marketing" isHorizontal="true">
-        <dc:Bounds x="70" y="170" width="2080" height="165" />
+        <dc:Bounds x="70" y="170" width="1990" height="165" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_SalesRep_di" bpmnElement="Lane_SalesRep" isHorizontal="true">
-        <dc:Bounds x="70" y="335" width="2080" height="165" />
+        <dc:Bounds x="70" y="335" width="1990" height="165" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_SalesSupport_di" bpmnElement="Lane_SalesSupport" isHorizontal="true">
-        <dc:Bounds x="70" y="500" width="2080" height="300" />
+        <dc:Bounds x="70" y="500" width="1990" height="300" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_SalesDirector_di" bpmnElement="Lane_SalesDirector" isHorizontal="true">
-        <dc:Bounds x="70" y="800" width="2080" height="165" />
+        <dc:Bounds x="70" y="800" width="1990" height="165" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_LegacySystems_di" bpmnElement="Lane_LegacySystems" isHorizontal="true">
-        <dc:Bounds x="70" y="965" width="2080" height="165" />
+        <dc:Bounds x="70" y="965" width="1990" height="165" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_ASIS_di" bpmnElement="Start_ASIS">
         <dc:Bounds x="187" y="380" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_TenderRejected_ASIS_di" bpmnElement="End_TenderRejected_ASIS">
-        <dc:Bounds x="1237" y="545" width="36" height="36" />
+        <dc:Bounds x="1187" y="545" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_OfferSent_ASIS_di" bpmnElement="End_OfferSent_ASIS">
-        <dc:Bounds x="1867" y="380" width="36" height="36" />
+        <dc:Bounds x="1787" y="380" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_MarketingForward_di" bpmnElement="Task_MarketingForward">
-        <dc:Bounds x="560" y="195" width="130" height="76" />
+        <dc:Bounds x="540" y="195" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_VerifyTenders_ASIS_di" bpmnElement="Task_VerifyTenders_ASIS">
-        <dc:Bounds x="770" y="525" width="130" height="76" />
+        <dc:Bounds x="740" y="525" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_PrepareTenderDocs_di" bpmnElement="Task_PrepareTenderDocs">
-        <dc:Bounds x="1190" y="660" width="130" height="76" />
+        <dc:Bounds x="1140" y="660" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ManualCRM_Entry_di" bpmnElement="Task_ManualCRM_Entry">
-        <dc:Bounds x="560" y="360" width="130" height="76" />
+        <dc:Bounds x="540" y="360" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SelectConfigMargin_di" bpmnElement="Task_SelectConfigMargin">
-        <dc:Bounds x="770" y="360" width="130" height="76" />
+        <dc:Bounds x="740" y="360" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ManualDraftPDF_di" bpmnElement="Task_ManualDraftPDF">
-        <dc:Bounds x="980" y="525" width="130" height="76" />
+        <dc:Bounds x="940" y="525" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ApproveDiscount_ASIS_di" bpmnElement="Task_ApproveDiscount_ASIS">
-        <dc:Bounds x="1400" y="825" width="130" height="76" />
+        <dc:Bounds x="1340" y="825" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SendOffer_ASIS_di" bpmnElement="Task_SendOffer_ASIS">
-        <dc:Bounds x="1400" y="360" width="130" height="76" />
+        <dc:Bounds x="1340" y="360" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_UpdateCRM_ASIS_di" bpmnElement="Task_UpdateCRM_ASIS">
-        <dc:Bounds x="1610" y="360" width="130" height="76" />
+        <dc:Bounds x="1540" y="360" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_PythonCPV_ASIS_di" bpmnElement="Task_PythonCPV_ASIS">
-        <dc:Bounds x="560" y="990" width="130" height="76" />
+        <dc:Bounds x="540" y="990" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_Channel_ASIS_di" bpmnElement="Gateway_Channel_ASIS">
-        <dc:Bounds x="390" y="373" width="50" height="50" />
+        <dc:Bounds x="380" y="373" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_TenderFit_ASIS_di" bpmnElement="Gateway_TenderFit_ASIS">
-        <dc:Bounds x="1020" y="673" width="50" height="50" />
+        <dc:Bounds x="980" y="673" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_BelowBase_ASIS_di" bpmnElement="Gateway_BelowBase_ASIS">
-        <dc:Bounds x="1230" y="373" width="50" height="50" />
+        <dc:Bounds x="1180" y="373" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_ASIS_1_di" bpmnElement="Flow_ASIS_1">
         <di:waypoint x="223" y="398" />
-        <di:waypoint x="390" y="398" />
+        <di:waypoint x="380" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_2_di" bpmnElement="Flow_ASIS_2">
-        <di:waypoint x="440" y="398" />
-        <di:waypoint x="468" y="398" />
-        <di:waypoint x="468" y="233" />
-        <di:waypoint x="560" y="233" />
+        <di:waypoint x="430" y="398" />
+        <di:waypoint x="458" y="398" />
+        <di:waypoint x="458" y="233" />
+        <di:waypoint x="540" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_3_di" bpmnElement="Flow_ASIS_3">
-        <di:waypoint x="440" y="398" />
-        <di:waypoint x="480" y="398" />
-        <di:waypoint x="480" y="1028" />
-        <di:waypoint x="560" y="1028" />
+        <di:waypoint x="430" y="398" />
+        <di:waypoint x="470" y="398" />
+        <di:waypoint x="470" y="1028" />
+        <di:waypoint x="540" y="1028" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_4_di" bpmnElement="Flow_ASIS_4">
-        <di:waypoint x="440" y="398" />
-        <di:waypoint x="560" y="398" />
+        <di:waypoint x="430" y="398" />
+        <di:waypoint x="540" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_5_di" bpmnElement="Flow_ASIS_5">
-        <di:waypoint x="690" y="233" />
-        <di:waypoint x="625" y="233" />
-        <di:waypoint x="625" y="398" />
-        <di:waypoint x="560" y="398" />
+        <di:waypoint x="670" y="233" />
+        <di:waypoint x="605" y="233" />
+        <di:waypoint x="605" y="398" />
+        <di:waypoint x="540" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_6_di" bpmnElement="Flow_ASIS_6">
-        <di:waypoint x="690" y="1028" />
-        <di:waypoint x="718" y="1028" />
-        <di:waypoint x="718" y="563" />
-        <di:waypoint x="770" y="563" />
+        <di:waypoint x="670" y="1028" />
+        <di:waypoint x="698" y="1028" />
+        <di:waypoint x="698" y="563" />
+        <di:waypoint x="740" y="563" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_7_di" bpmnElement="Flow_ASIS_7">
-        <di:waypoint x="900" y="563" />
-        <di:waypoint x="928" y="563" />
-        <di:waypoint x="928" y="698" />
-        <di:waypoint x="1020" y="698" />
+        <di:waypoint x="870" y="563" />
+        <di:waypoint x="898" y="563" />
+        <di:waypoint x="898" y="698" />
+        <di:waypoint x="980" y="698" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_8_di" bpmnElement="Flow_ASIS_8">
-        <di:waypoint x="1070" y="698" />
-        <di:waypoint x="1098" y="698" />
-        <di:waypoint x="1098" y="563" />
-        <di:waypoint x="1237" y="563" />
+        <di:waypoint x="1030" y="698" />
+        <di:waypoint x="1058" y="698" />
+        <di:waypoint x="1058" y="563" />
+        <di:waypoint x="1187" y="563" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_9_di" bpmnElement="Flow_ASIS_9">
-        <di:waypoint x="1070" y="698" />
-        <di:waypoint x="1190" y="698" />
+        <di:waypoint x="1030" y="698" />
+        <di:waypoint x="1140" y="698" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_10_di" bpmnElement="Flow_ASIS_10">
-        <di:waypoint x="1255" y="660" />
-        <di:waypoint x="1255" y="332" />
-        <di:waypoint x="625" y="332" />
-        <di:waypoint x="625" y="360" />
+        <di:waypoint x="1205" y="660" />
+        <di:waypoint x="1205" y="332" />
+        <di:waypoint x="605" y="332" />
+        <di:waypoint x="605" y="360" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_11_di" bpmnElement="Flow_ASIS_11">
-        <di:waypoint x="690" y="398" />
-        <di:waypoint x="770" y="398" />
+        <di:waypoint x="670" y="398" />
+        <di:waypoint x="740" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_12_di" bpmnElement="Flow_ASIS_12">
-        <di:waypoint x="900" y="398" />
-        <di:waypoint x="928" y="398" />
-        <di:waypoint x="928" y="563" />
-        <di:waypoint x="980" y="563" />
+        <di:waypoint x="870" y="398" />
+        <di:waypoint x="898" y="398" />
+        <di:waypoint x="898" y="563" />
+        <di:waypoint x="940" y="563" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_13_di" bpmnElement="Flow_ASIS_13">
-        <di:waypoint x="1110" y="563" />
-        <di:waypoint x="1138" y="563" />
-        <di:waypoint x="1138" y="398" />
-        <di:waypoint x="1230" y="398" />
+        <di:waypoint x="1070" y="563" />
+        <di:waypoint x="1098" y="563" />
+        <di:waypoint x="1098" y="398" />
+        <di:waypoint x="1180" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_14_di" bpmnElement="Flow_ASIS_14">
-        <di:waypoint x="1280" y="398" />
-        <di:waypoint x="1308" y="398" />
-        <di:waypoint x="1308" y="863" />
-        <di:waypoint x="1400" y="863" />
+        <di:waypoint x="1230" y="398" />
+        <di:waypoint x="1258" y="398" />
+        <di:waypoint x="1258" y="863" />
+        <di:waypoint x="1340" y="863" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_15_di" bpmnElement="Flow_ASIS_15">
-        <di:waypoint x="1280" y="398" />
-        <di:waypoint x="1400" y="398" />
+        <di:waypoint x="1230" y="398" />
+        <di:waypoint x="1340" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_16_di" bpmnElement="Flow_ASIS_16">
-        <di:waypoint x="1530" y="863" />
-        <di:waypoint x="1465" y="863" />
-        <di:waypoint x="1465" y="398" />
-        <di:waypoint x="1400" y="398" />
+        <di:waypoint x="1470" y="863" />
+        <di:waypoint x="1405" y="863" />
+        <di:waypoint x="1405" y="398" />
+        <di:waypoint x="1340" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_17_di" bpmnElement="Flow_ASIS_17">
-        <di:waypoint x="1530" y="398" />
-        <di:waypoint x="1610" y="398" />
+        <di:waypoint x="1470" y="398" />
+        <di:waypoint x="1540" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ASIS_18_di" bpmnElement="Flow_ASIS_18">
-        <di:waypoint x="1740" y="398" />
-        <di:waypoint x="1867" y="398" />
+        <di:waypoint x="1670" y="398" />
+        <di:waypoint x="1787" y="398" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_InquiryIn_di" bpmnElement="Msg_InquiryIn">
         <di:waypoint x="205" y="120" />
         <di:waypoint x="205" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_OfferOut_di" bpmnElement="Msg_OfferOut">
-        <di:waypoint x="1465" y="360" />
-        <di:waypoint x="1465" y="120" />
+        <di:waypoint x="1405" y="360" />
+        <di:waypoint x="1405" y="120" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

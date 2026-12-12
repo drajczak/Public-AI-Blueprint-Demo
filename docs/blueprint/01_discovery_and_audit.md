@@ -49,7 +49,7 @@ Quoting below the base (minimum) price without Sales Director approval directly 
 ### Pillar 6. Human-in-the-Loop (HITL) requirements
 The process enforces three HITL gates:
 1. HITL-1 (Tender triage): Sales Support verifies Python/AI-selected tenders via a blocking Send-and-Wait approval before creating a tender bid deal in Pipedrive.
-2. HITL-2 / HITL-2b (Configuration and margin): the sales rep logs the machine configuration and proposed price in Pipedrive. If `proposed_price` is below the Google Sheets `base_price`, a blocking Send-and-Wait gate requires Sales Director approval.
+2. HITL-2 / HITL-2b / HITL-2c (Configuration and quote review): the sales rep logs the machine configuration and proposed price in Pipedrive. Quotes strictly below the Google Sheets `base_price` go exclusively to the **Sales Director** (`HITL-2b` Send-and-Wait); all other quotes (`>= base_price` or missing model/price) route to **Sales Support** (`HITL-2c` Send-and-Wait).
 3. HITL-3 (Quote dispatch): the sales rep attaches the rendered PDF to the Gmail draft and approves sending to the client.
 
 ### Pillar 7. Integrations and protocols
@@ -61,7 +61,7 @@ The n8n orchestrator connects:
 5. Python Regex/CPV pre-filter + EU LLM API (with regex PII masking before LLM calls).
 
 ### Pillar 8. Legal and regulatory constraints
-1. GDPR data minimization: B2B records store company name, tax ID (NIP), and business email. B2C records collect only first name, email, and voivodeship at intake (no full street address until contract stage). NIP, phone IDs, and emails are masked before sending text to an LLM.
+1. GDPR data minimization: B2B records store company name, tax ID (NIP), and business email. B2C records collect only first name, email, and voivodeship at intake (no full street address until contract stage). NIP, 9-digit phone numbers, and emails are masked via regex before sending text to an LLM.
 2. EU AI Act: classified as **Minimal Risk** (internal B2B triage and drafting, with no automated decisions affecting individuals). Human oversight is applied as a voluntary governance practice. Article 50 transparency obligations would apply only if the WordPress chat uses an AI bot.
 3. ISO/IEC 42001: decision logging and access controls are **aligned with ISO/IEC 42001** AI management system practices.
 
@@ -109,7 +109,7 @@ Adapted from McKinsey QuantumBlack's five-layer AI measurement framework ([From 
 | 2. Strategic Outcomes | Lead response time and margin protection | Response < 30 min; 0% unapproved below-base discounts |
 | 3. Operational KPIs | Hours saved in quotes & tenders | Quotes: ~660 x 25-30 min = **275 to 330 h/mo**; Tenders: ~22 days x 100 min = **~37 h/mo** |
 | 4. User Adoption | Pipedrive pipeline usage | 100% of quotes and approved tenders logged in Pipedrive within 60 days |
-| 5. Technical Performance | Link check & routing accuracy | 100% HTTP 200 gate before LLM; >98% territory routing accuracy |
+| 5. Technical Performance | Link check & routing accuracy | 100% HTTP link status checked before LLM; >98% 16-voivodeship routing accuracy |
 
 ### Budget split (CapEx and OpEx)
 1. **CapEx (one-time build, 80 to 110 engineering hours, ~12,000 to 16,500 PLN at 150 PLN/h):**
@@ -164,10 +164,12 @@ flowchart TD
     H1 -->|"Timeout 4h"| ES["Escalate to Operations Leader (S53)"]
     H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive"]
     R -->|"Quote (Field Visit / HITL-2)"| GS["Google Sheets: Filtered Lookup (alwaysOutputData)"]
-    GS --> G1{"Missing Model/Price, NaN, or < base_price?"}
-    G1 -->|"Yes (Fail-Closed)"| DH["HITL-2b: Director Send-and-Wait Gate (4h)"]
-    DH -->|"Rejected"| RJ["Notify Deal Owner: Re-enter Stage 2 After Edit"]
-    DH -->|"Timeout 4h"| ES
-    DH -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Deal Stage"]
-    G1 -->|"No"| DR
+    GS --> G1{"Valid price < base_price?"}
+    G1 -->|"Yes (< base ONLY)"| DH["HITL-2b: Sales Director Gate (4h)"]
+    G1 -->|"No (>= base or missing)"| SH["HITL-2c: Sales Support Review (4h)"]
+    DH --> QD{"Quote Approved?"}
+    SH --> QD
+    QD -->|"Rejected"| RJ["Notify Deal Owner: Re-enter Stage 2 After Edit"]
+    QD -->|"Timeout 4h"| ES2["Escalate Quote Timeout to Ops Leader"]
+    QD -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Deal Stage"]
 ```

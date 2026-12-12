@@ -8,7 +8,7 @@
   </bpmn:collaboration>
   <bpmn:process id="Process_TO_BE" isExecutable="false">
     <bpmn:laneSet id="LaneSet_TOBE">
-      <bpmn:lane id="Lane_Human" name="Human (Sales Rep, Sales Support, Sales Director, Operations Leader)">
+      <bpmn:lane id="Lane_Human" name="Human Roles">
         <bpmn:flowNodeRef>Task_ManualFallback</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_ManualFallback</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_HITL_TenderVerify</bpmn:flowNodeRef>
@@ -21,10 +21,11 @@
         <bpmn:flowNodeRef>Task_HITL_ConfigMargin</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_BasePrice</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_DirectorApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SupportQuoteReview</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_DirectorDecision</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_HITL_SendOffer</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_Agent" name="AI Agent and Orchestration (n8n)">
+      <bpmn:lane id="Lane_Agent" name="Orchestration (n8n)">
         <bpmn:flowNodeRef>Start_TOBE</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_KillSwitch</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_InputType</bpmn:flowNodeRef>
@@ -33,7 +34,7 @@
         <bpmn:flowNodeRef>Task_AIRouteLead</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Boundary_AIError_Route</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_Systems" name="Systems and Tools (Pipedrive CRM, Google Sheets Price List, PDF Renderer, CPV Script)">
+      <bpmn:lane id="Lane_Systems" name="Systems (Pipedrive, Sheets, CPV)">
         <bpmn:flowNodeRef>Task_PythonCPV_TOBE</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_SyncPipedrive_In</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Task_LookupSheetPrice</bpmn:flowNodeRef>
@@ -44,38 +45,39 @@
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_TOBE" name="Receive inquiry, field-visit deal, or tender report" />
     <bpmn:exclusiveGateway id="Gateway_KillSwitch" name="Is ai_enabled = true?" />
-    <bpmn:userTask id="Task_ManualFallback" name="Handle case manually using Google Workspace templates (Manual Fallback)" />
+    <bpmn:userTask id="Task_ManualFallback" name="Sales Support: Handle case manually on Google Workspace templates" />
     <bpmn:endEvent id="End_ManualFallback" name="Case handled in fallback mode" />
     <bpmn:exclusiveGateway id="Gateway_InputType" name="Input type?" />
-    <bpmn:serviceTask id="Task_PythonCPV_TOBE" name="Pre-filter tenders with Regex/CPV and check HTTP 200 links" />
-    <bpmn:serviceTask id="Task_AITenderTriage" name="Classify tender with EU AI (masked PII)" />
-    <bpmn:boundaryEvent id="Boundary_AIError_Triage" name="AI API error or timeout" attachedToRef="Task_AITenderTriage">
+    <bpmn:serviceTask id="Task_PythonCPV_TOBE" name="Pre-filter tenders with Regex/CPV and check HTTP status" />
+    <bpmn:serviceTask id="Task_AITenderTriage" name="Classify tender with EU-hosted LLM (masked IDs)" />
+    <bpmn:boundaryEvent id="Boundary_AIError_Triage" name="LLM API error or timeout" attachedToRef="Task_AITenderTriage">
       <bpmn:errorEventDefinition id="ErrorDef_Triage" />
     </bpmn:boundaryEvent>
-    <bpmn:userTask id="Task_HITL_TenderVerify" name="HITL-1: Verify tender fit and links (Send and Wait)" />
+    <bpmn:userTask id="Task_HITL_TenderVerify" name="HITL-1 (Sales Support): Verify tender fit and links (4h SLA)" />
     <bpmn:boundaryEvent id="Boundary_TenderTimeout" name="SLA timeout exceeded (4 h)" attachedToRef="Task_HITL_TenderVerify">
       <bpmn:timerEventDefinition id="TimerDef_TenderSLA">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT4H</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:userTask id="Task_EscalateOpsLeader" name="Escalate overdue tender to Operations Leader" />
+    <bpmn:userTask id="Task_EscalateOpsLeader" name="Operations Leader: Handle 4h SLA timeout escalation" />
     <bpmn:exclusiveGateway id="Gateway_TenderApproved" name="Tender approved?" />
     <bpmn:endEvent id="End_TenderArchived" name="Tender archived" />
-    <bpmn:userTask id="Task_PrepareTenderBid" name="Create tender bid deal in Pipedrive and prepare tender docs (up to 2 days)" />
+    <bpmn:userTask id="Task_PrepareTenderBid" name="Sales Support and Rep: Create tender bid deal and prepare docs (up to 2 days)" />
     <bpmn:endEvent id="End_TenderBidReady" name="Tender bid submitted" />
-    <bpmn:serviceTask id="Task_AIRouteLead" name="Extract inquiry data (minimize PII) and assign voivodeship" />
-    <bpmn:boundaryEvent id="Boundary_AIError_Route" name="API error or missing region" attachedToRef="Task_AIRouteLead">
+    <bpmn:serviceTask id="Task_AIRouteLead" name="Extract inquiry data, mask IDs, and map 16 voivodeships" />
+    <bpmn:boundaryEvent id="Boundary_AIError_Route" name="API error or invalid payload" attachedToRef="Task_AIRouteLead">
       <bpmn:errorEventDefinition id="ErrorDef_Route" />
     </bpmn:boundaryEvent>
-    <bpmn:serviceTask id="Task_SyncPipedrive_In" name="Create or update deal in Pipedrive CRM" />
-    <bpmn:userTask id="Task_HITL_ConfigMargin" name="HITL-2: Select machine configuration and proposed price" />
-    <bpmn:serviceTask id="Task_LookupSheetPrice" name="Read authoritative base price from Google Sheets" />
-    <bpmn:exclusiveGateway id="Gateway_BasePrice" name="Price below sheet base price?" />
-    <bpmn:userTask id="Task_DirectorApproval" name="HITL-2b: Sales Director approval (Send and Wait)" />
-    <bpmn:exclusiveGateway id="Gateway_DirectorDecision" name="Director approved?" />
-    <bpmn:serviceTask id="Task_GeneratePDF_Draft" name="Render PDF quote and prepare Gmail draft" />
-    <bpmn:userTask id="Task_HITL_SendOffer" name="HITL-3: Rep approves PDF quote and sends email" />
-    <bpmn:serviceTask id="Task_SyncPipedrive_Out" name="Update pipeline stage in Pipedrive" />
+    <bpmn:serviceTask id="Task_SyncPipedrive_In" name="Create regional deal in Pipedrive CRM" />
+    <bpmn:userTask id="Task_HITL_ConfigMargin" name="HITL-2 (Sales Rep): Select machine config and price in Pipedrive" />
+    <bpmn:serviceTask id="Task_LookupSheetPrice" name="Read base price from Google Sheets (alwaysOutputData)" />
+    <bpmn:exclusiveGateway id="Gateway_BasePrice" name="Valid price below base price?" />
+    <bpmn:userTask id="Task_DirectorApproval" name="HITL-2b (Sales Director): Approve below-base discount (4h)" />
+    <bpmn:userTask id="Task_SupportQuoteReview" name="HITL-2c (Sales Support): Review standard or missing-data quote (4h)" />
+    <bpmn:exclusiveGateway id="Gateway_DirectorDecision" name="Quote approved?" />
+    <bpmn:serviceTask id="Task_GeneratePDF_Draft" name="Prepare Gmail quote draft" />
+    <bpmn:userTask id="Task_HITL_SendOffer" name="HITL-3 (Sales Rep): Attach PDF and send email to client" />
+    <bpmn:serviceTask id="Task_SyncPipedrive_Out" name="Update deal stage in Pipedrive" />
     <bpmn:endEvent id="End_TOBE_Done" name="Quote sent and logged" />
     <bpmn:sequenceFlow id="Flow_TOBE_1" sourceRef="Start_TOBE" targetRef="Gateway_KillSwitch" />
     <bpmn:sequenceFlow id="Flow_TOBE_2" name="ai_enabled != true (fail-closed)" sourceRef="Gateway_KillSwitch" targetRef="Task_ManualFallback" />
@@ -97,11 +99,12 @@
     <bpmn:sequenceFlow id="Flow_TOBE_17" sourceRef="Task_SyncPipedrive_In" targetRef="Task_HITL_ConfigMargin" />
     <bpmn:sequenceFlow id="Flow_TOBE_18" sourceRef="Task_HITL_ConfigMargin" targetRef="Task_LookupSheetPrice" />
     <bpmn:sequenceFlow id="Flow_TOBE_18b" sourceRef="Task_LookupSheetPrice" targetRef="Gateway_BasePrice" />
-    <bpmn:sequenceFlow id="Flow_TOBE_19" name="Yes (below base price)" sourceRef="Gateway_BasePrice" targetRef="Task_DirectorApproval" />
-    <bpmn:sequenceFlow id="Flow_TOBE_20" name="No" sourceRef="Gateway_BasePrice" targetRef="Task_GeneratePDF_Draft" />
+    <bpmn:sequenceFlow id="Flow_TOBE_19" name="Yes (below base_price)" sourceRef="Gateway_BasePrice" targetRef="Task_DirectorApproval" />
+    <bpmn:sequenceFlow id="Flow_TOBE_20" name="No (at/above base or missing)" sourceRef="Gateway_BasePrice" targetRef="Task_SupportQuoteReview" />
     <bpmn:sequenceFlow id="Flow_TOBE_21" sourceRef="Task_DirectorApproval" targetRef="Gateway_DirectorDecision" />
+    <bpmn:sequenceFlow id="Flow_TOBE_21b" sourceRef="Task_SupportQuoteReview" targetRef="Gateway_DirectorDecision" />
     <bpmn:sequenceFlow id="Flow_TOBE_22" name="Yes" sourceRef="Gateway_DirectorDecision" targetRef="Task_GeneratePDF_Draft" />
-    <bpmn:sequenceFlow id="Flow_TOBE_23" name="No (adjust margin)" sourceRef="Gateway_DirectorDecision" targetRef="Task_HITL_ConfigMargin" />
+    <bpmn:sequenceFlow id="Flow_TOBE_23" name="No (adjust deal)" sourceRef="Gateway_DirectorDecision" targetRef="Task_HITL_ConfigMargin" />
     <bpmn:sequenceFlow id="Flow_TOBE_24" sourceRef="Task_GeneratePDF_Draft" targetRef="Task_HITL_SendOffer" />
     <bpmn:sequenceFlow id="Flow_TOBE_25" sourceRef="Task_HITL_SendOffer" targetRef="Task_SyncPipedrive_Out" />
     <bpmn:sequenceFlow id="Flow_TOBE_26" sourceRef="Task_SyncPipedrive_Out" targetRef="End_TOBE_Done" />
@@ -109,261 +112,270 @@
   <bpmndi:BPMNDiagram id="BPMNDiagram_03_process_to_be">
     <bpmndi:BPMNPlane id="BPMNPlane_03_process_to_be" bpmnElement="Collaboration_NHE_TO_BE">
       <bpmndi:BPMNShape id="Participant_External_TOBE_di" bpmnElement="Participant_External_TOBE" isHorizontal="true">
-        <dc:Bounds x="40" y="40" width="2740" height="80" />
+        <dc:Bounds x="40" y="40" width="3020" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Participant_NHE_TOBE_di" bpmnElement="Participant_NHE_TOBE" isHorizontal="true">
-        <dc:Bounds x="40" y="170" width="2740" height="765" />
+        <dc:Bounds x="40" y="170" width="3020" height="765" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Human_di" bpmnElement="Lane_Human" isHorizontal="true">
-        <dc:Bounds x="70" y="170" width="2710" height="435" />
+        <dc:Bounds x="70" y="170" width="2990" height="435" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Agent_di" bpmnElement="Lane_Agent" isHorizontal="true">
-        <dc:Bounds x="70" y="605" width="2710" height="165" />
+        <dc:Bounds x="70" y="605" width="2990" height="165" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Systems_di" bpmnElement="Lane_Systems" isHorizontal="true">
-        <dc:Bounds x="70" y="770" width="2710" height="165" />
+        <dc:Bounds x="70" y="770" width="2990" height="165" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_TOBE_di" bpmnElement="Start_TOBE">
         <dc:Bounds x="187" y="650" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_ManualFallback_di" bpmnElement="End_ManualFallback">
-        <dc:Bounds x="817" y="215" width="36" height="36" />
+        <dc:Bounds x="787" y="215" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_TenderArchived_di" bpmnElement="End_TenderArchived">
-        <dc:Bounds x="1657" y="215" width="36" height="36" />
+        <dc:Bounds x="1587" y="215" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_TenderBidReady_di" bpmnElement="End_TenderBidReady">
-        <dc:Bounds x="1867" y="215" width="36" height="36" />
+        <dc:Bounds x="1787" y="215" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_TOBE_Done_di" bpmnElement="End_TOBE_Done">
-        <dc:Bounds x="2497" y="815" width="36" height="36" />
+        <dc:Bounds x="2787" y="815" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ManualFallback_di" bpmnElement="Task_ManualFallback">
-        <dc:Bounds x="560" y="195" width="130" height="76" />
+        <dc:Bounds x="540" y="195" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_HITL_TenderVerify_di" bpmnElement="Task_HITL_TenderVerify">
-        <dc:Bounds x="1190" y="195" width="130" height="76" />
+        <dc:Bounds x="1140" y="195" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_EscalateOpsLeader_di" bpmnElement="Task_EscalateOpsLeader">
-        <dc:Bounds x="350" y="195" width="130" height="76" />
+        <dc:Bounds x="340" y="195" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_PrepareTenderBid_di" bpmnElement="Task_PrepareTenderBid">
-        <dc:Bounds x="1610" y="330" width="130" height="76" />
+        <dc:Bounds x="1540" y="330" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_HITL_ConfigMargin_di" bpmnElement="Task_HITL_ConfigMargin">
-        <dc:Bounds x="1190" y="330" width="130" height="76" />
+        <dc:Bounds x="1140" y="330" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_DirectorApproval_di" bpmnElement="Task_DirectorApproval">
-        <dc:Bounds x="1820" y="330" width="130" height="76" />
+        <dc:Bounds x="1740" y="330" width="130" height="76" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SupportQuoteReview_di" bpmnElement="Task_SupportQuoteReview">
+        <dc:Bounds x="1740" y="465" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_HITL_SendOffer_di" bpmnElement="Task_HITL_SendOffer">
-        <dc:Bounds x="2030" y="195" width="130" height="76" />
+        <dc:Bounds x="2340" y="195" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_PythonCPV_TOBE_di" bpmnElement="Task_PythonCPV_TOBE">
-        <dc:Bounds x="770" y="795" width="130" height="76" />
+        <dc:Bounds x="740" y="795" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_AITenderTriage_di" bpmnElement="Task_AITenderTriage">
-        <dc:Bounds x="980" y="630" width="130" height="76" />
+        <dc:Bounds x="940" y="630" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_AIRouteLead_di" bpmnElement="Task_AIRouteLead">
-        <dc:Bounds x="770" y="630" width="130" height="76" />
+        <dc:Bounds x="740" y="630" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SyncPipedrive_In_di" bpmnElement="Task_SyncPipedrive_In">
-        <dc:Bounds x="980" y="795" width="130" height="76" />
+        <dc:Bounds x="940" y="795" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_LookupSheetPrice_di" bpmnElement="Task_LookupSheetPrice">
-        <dc:Bounds x="1400" y="795" width="130" height="76" />
+        <dc:Bounds x="1340" y="795" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_GeneratePDF_Draft_di" bpmnElement="Task_GeneratePDF_Draft">
-        <dc:Bounds x="1820" y="795" width="130" height="76" />
+        <dc:Bounds x="2140" y="795" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SyncPipedrive_Out_di" bpmnElement="Task_SyncPipedrive_Out">
-        <dc:Bounds x="2240" y="795" width="130" height="76" />
+        <dc:Bounds x="2540" y="795" width="130" height="76" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_KillSwitch_di" bpmnElement="Gateway_KillSwitch">
-        <dc:Bounds x="390" y="643" width="50" height="50" />
+        <dc:Bounds x="380" y="643" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_InputType_di" bpmnElement="Gateway_InputType">
-        <dc:Bounds x="600" y="643" width="50" height="50" />
+        <dc:Bounds x="580" y="643" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_TenderApproved_di" bpmnElement="Gateway_TenderApproved">
-        <dc:Bounds x="1440" y="208" width="50" height="50" />
+        <dc:Bounds x="1380" y="208" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_BasePrice_di" bpmnElement="Gateway_BasePrice">
-        <dc:Bounds x="1650" y="478" width="50" height="50" />
+        <dc:Bounds x="1580" y="478" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_DirectorDecision_di" bpmnElement="Gateway_DirectorDecision">
-        <dc:Bounds x="2070" y="343" width="50" height="50" />
+        <dc:Bounds x="1980" y="208" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Boundary_AIError_Triage_di" bpmnElement="Boundary_AIError_Triage">
-        <dc:Bounds x="1074" y="688" width="36" height="36" />
+        <dc:Bounds x="1034" y="688" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Boundary_TenderTimeout_di" bpmnElement="Boundary_TenderTimeout">
-        <dc:Bounds x="1284" y="253" width="36" height="36" />
+        <dc:Bounds x="1234" y="253" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Boundary_AIError_Route_di" bpmnElement="Boundary_AIError_Route">
-        <dc:Bounds x="864" y="688" width="36" height="36" />
+        <dc:Bounds x="834" y="688" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_TOBE_1_di" bpmnElement="Flow_TOBE_1">
         <di:waypoint x="223" y="668" />
-        <di:waypoint x="390" y="668" />
+        <di:waypoint x="380" y="668" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_2_di" bpmnElement="Flow_TOBE_2">
-        <di:waypoint x="440" y="668" />
-        <di:waypoint x="468" y="668" />
-        <di:waypoint x="468" y="233" />
-        <di:waypoint x="560" y="233" />
+        <di:waypoint x="430" y="668" />
+        <di:waypoint x="458" y="668" />
+        <di:waypoint x="458" y="233" />
+        <di:waypoint x="540" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_3_di" bpmnElement="Flow_TOBE_3">
-        <di:waypoint x="690" y="233" />
-        <di:waypoint x="817" y="233" />
+        <di:waypoint x="670" y="233" />
+        <di:waypoint x="787" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_4_di" bpmnElement="Flow_TOBE_4">
-        <di:waypoint x="440" y="668" />
-        <di:waypoint x="600" y="668" />
+        <di:waypoint x="430" y="668" />
+        <di:waypoint x="580" y="668" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_5_di" bpmnElement="Flow_TOBE_5">
-        <di:waypoint x="650" y="668" />
-        <di:waypoint x="678" y="668" />
-        <di:waypoint x="678" y="833" />
-        <di:waypoint x="770" y="833" />
+        <di:waypoint x="630" y="668" />
+        <di:waypoint x="658" y="668" />
+        <di:waypoint x="658" y="833" />
+        <di:waypoint x="740" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_6_di" bpmnElement="Flow_TOBE_6">
-        <di:waypoint x="650" y="668" />
-        <di:waypoint x="770" y="668" />
+        <di:waypoint x="630" y="668" />
+        <di:waypoint x="740" y="668" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_7_di" bpmnElement="Flow_TOBE_7">
-        <di:waypoint x="900" y="833" />
-        <di:waypoint x="928" y="833" />
-        <di:waypoint x="928" y="668" />
-        <di:waypoint x="980" y="668" />
+        <di:waypoint x="870" y="833" />
+        <di:waypoint x="898" y="833" />
+        <di:waypoint x="898" y="668" />
+        <di:waypoint x="940" y="668" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_8_di" bpmnElement="Flow_TOBE_8">
-        <di:waypoint x="1092" y="724" />
-        <di:waypoint x="1092" y="744" />
-        <di:waypoint x="536" y="744" />
-        <di:waypoint x="536" y="233" />
-        <di:waypoint x="560" y="233" />
+        <di:waypoint x="1052" y="724" />
+        <di:waypoint x="1052" y="744" />
+        <di:waypoint x="516" y="744" />
+        <di:waypoint x="516" y="233" />
+        <di:waypoint x="540" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_9_di" bpmnElement="Flow_TOBE_9">
-        <di:waypoint x="1110" y="668" />
-        <di:waypoint x="1138" y="668" />
-        <di:waypoint x="1138" y="233" />
-        <di:waypoint x="1190" y="233" />
+        <di:waypoint x="1070" y="668" />
+        <di:waypoint x="1098" y="668" />
+        <di:waypoint x="1098" y="233" />
+        <di:waypoint x="1140" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_10_di" bpmnElement="Flow_TOBE_10">
-        <di:waypoint x="1302" y="289" />
-        <di:waypoint x="1302" y="309" />
-        <di:waypoint x="326" y="309" />
-        <di:waypoint x="326" y="233" />
-        <di:waypoint x="350" y="233" />
+        <di:waypoint x="1252" y="289" />
+        <di:waypoint x="1252" y="309" />
+        <di:waypoint x="316" y="309" />
+        <di:waypoint x="316" y="233" />
+        <di:waypoint x="340" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_11_di" bpmnElement="Flow_TOBE_11">
-        <di:waypoint x="480" y="233" />
-        <di:waypoint x="560" y="233" />
+        <di:waypoint x="470" y="233" />
+        <di:waypoint x="540" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_12_di" bpmnElement="Flow_TOBE_12">
-        <di:waypoint x="1320" y="233" />
-        <di:waypoint x="1440" y="233" />
+        <di:waypoint x="1270" y="233" />
+        <di:waypoint x="1380" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_13_di" bpmnElement="Flow_TOBE_13">
-        <di:waypoint x="1490" y="233" />
-        <di:waypoint x="1657" y="233" />
+        <di:waypoint x="1430" y="233" />
+        <di:waypoint x="1587" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_14_di" bpmnElement="Flow_TOBE_14">
-        <di:waypoint x="1490" y="233" />
-        <di:waypoint x="1530" y="233" />
-        <di:waypoint x="1530" y="368" />
-        <di:waypoint x="1610" y="368" />
+        <di:waypoint x="1430" y="233" />
+        <di:waypoint x="1470" y="233" />
+        <di:waypoint x="1470" y="368" />
+        <di:waypoint x="1540" y="368" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_14b_di" bpmnElement="Flow_TOBE_14b">
-        <di:waypoint x="1740" y="368" />
-        <di:waypoint x="1768" y="368" />
-        <di:waypoint x="1768" y="233" />
-        <di:waypoint x="1867" y="233" />
+        <di:waypoint x="1670" y="368" />
+        <di:waypoint x="1698" y="368" />
+        <di:waypoint x="1698" y="233" />
+        <di:waypoint x="1787" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_15_di" bpmnElement="Flow_TOBE_15">
-        <di:waypoint x="882" y="724" />
-        <di:waypoint x="882" y="744" />
-        <di:waypoint x="536" y="744" />
-        <di:waypoint x="536" y="233" />
-        <di:waypoint x="560" y="233" />
+        <di:waypoint x="852" y="724" />
+        <di:waypoint x="852" y="744" />
+        <di:waypoint x="516" y="744" />
+        <di:waypoint x="516" y="233" />
+        <di:waypoint x="540" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_16_di" bpmnElement="Flow_TOBE_16">
-        <di:waypoint x="900" y="668" />
-        <di:waypoint x="928" y="668" />
-        <di:waypoint x="928" y="833" />
-        <di:waypoint x="980" y="833" />
+        <di:waypoint x="870" y="668" />
+        <di:waypoint x="898" y="668" />
+        <di:waypoint x="898" y="833" />
+        <di:waypoint x="940" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_17_di" bpmnElement="Flow_TOBE_17">
-        <di:waypoint x="1110" y="833" />
-        <di:waypoint x="1138" y="833" />
-        <di:waypoint x="1138" y="368" />
-        <di:waypoint x="1190" y="368" />
+        <di:waypoint x="1070" y="833" />
+        <di:waypoint x="1098" y="833" />
+        <di:waypoint x="1098" y="368" />
+        <di:waypoint x="1140" y="368" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_18_di" bpmnElement="Flow_TOBE_18">
-        <di:waypoint x="1320" y="368" />
-        <di:waypoint x="1348" y="368" />
-        <di:waypoint x="1348" y="833" />
-        <di:waypoint x="1400" y="833" />
+        <di:waypoint x="1270" y="368" />
+        <di:waypoint x="1298" y="368" />
+        <di:waypoint x="1298" y="833" />
+        <di:waypoint x="1340" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_18b_di" bpmnElement="Flow_TOBE_18b">
-        <di:waypoint x="1530" y="833" />
-        <di:waypoint x="1558" y="833" />
-        <di:waypoint x="1558" y="503" />
-        <di:waypoint x="1650" y="503" />
+        <di:waypoint x="1470" y="833" />
+        <di:waypoint x="1498" y="833" />
+        <di:waypoint x="1498" y="503" />
+        <di:waypoint x="1580" y="503" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_19_di" bpmnElement="Flow_TOBE_19">
-        <di:waypoint x="1700" y="503" />
-        <di:waypoint x="1728" y="503" />
-        <di:waypoint x="1728" y="368" />
-        <di:waypoint x="1820" y="368" />
+        <di:waypoint x="1630" y="503" />
+        <di:waypoint x="1658" y="503" />
+        <di:waypoint x="1658" y="368" />
+        <di:waypoint x="1740" y="368" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_20_di" bpmnElement="Flow_TOBE_20">
-        <di:waypoint x="1700" y="503" />
+        <di:waypoint x="1630" y="503" />
         <di:waypoint x="1740" y="503" />
-        <di:waypoint x="1740" y="833" />
-        <di:waypoint x="1820" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_21_di" bpmnElement="Flow_TOBE_21">
-        <di:waypoint x="1950" y="368" />
-        <di:waypoint x="2070" y="368" />
+        <di:waypoint x="1870" y="368" />
+        <di:waypoint x="1898" y="368" />
+        <di:waypoint x="1898" y="233" />
+        <di:waypoint x="1980" y="233" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TOBE_21b_di" bpmnElement="Flow_TOBE_21b">
+        <di:waypoint x="1870" y="503" />
+        <di:waypoint x="1898" y="503" />
+        <di:waypoint x="1898" y="233" />
+        <di:waypoint x="1980" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_22_di" bpmnElement="Flow_TOBE_22">
-        <di:waypoint x="2095" y="343" />
-        <di:waypoint x="2095" y="315" />
-        <di:waypoint x="1885" y="315" />
-        <di:waypoint x="1885" y="795" />
+        <di:waypoint x="2030" y="233" />
+        <di:waypoint x="2058" y="233" />
+        <di:waypoint x="2058" y="833" />
+        <di:waypoint x="2140" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_23_di" bpmnElement="Flow_TOBE_23">
-        <di:waypoint x="2095" y="343" />
-        <di:waypoint x="2095" y="302" />
-        <di:waypoint x="1255" y="302" />
-        <di:waypoint x="1255" y="330" />
+        <di:waypoint x="2005" y="208" />
+        <di:waypoint x="2005" y="180" />
+        <di:waypoint x="1205" y="180" />
+        <di:waypoint x="1205" y="330" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_24_di" bpmnElement="Flow_TOBE_24">
-        <di:waypoint x="1950" y="833" />
-        <di:waypoint x="1978" y="833" />
-        <di:waypoint x="1978" y="233" />
-        <di:waypoint x="2030" y="233" />
+        <di:waypoint x="2270" y="833" />
+        <di:waypoint x="2298" y="833" />
+        <di:waypoint x="2298" y="233" />
+        <di:waypoint x="2340" y="233" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_25_di" bpmnElement="Flow_TOBE_25">
-        <di:waypoint x="2160" y="233" />
-        <di:waypoint x="2188" y="233" />
-        <di:waypoint x="2188" y="833" />
-        <di:waypoint x="2240" y="833" />
+        <di:waypoint x="2470" y="233" />
+        <di:waypoint x="2498" y="233" />
+        <di:waypoint x="2498" y="833" />
+        <di:waypoint x="2540" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_TOBE_26_di" bpmnElement="Flow_TOBE_26">
-        <di:waypoint x="2370" y="833" />
-        <di:waypoint x="2497" y="833" />
+        <di:waypoint x="2670" y="833" />
+        <di:waypoint x="2787" y="833" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_TOBE_In_di" bpmnElement="Msg_TOBE_In">
         <di:waypoint x="205" y="120" />
         <di:waypoint x="205" y="650" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Msg_TOBE_Out_di" bpmnElement="Msg_TOBE_Out">
-        <di:waypoint x="2095" y="195" />
-        <di:waypoint x="2095" y="120" />
+        <di:waypoint x="2405" y="195" />
+        <di:waypoint x="2405" y="120" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
