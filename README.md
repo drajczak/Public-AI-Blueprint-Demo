@@ -2,7 +2,7 @@
 
 Pre-configuration AI blueprint and n8n demo for B2B quote handling and tender triage, modeled on a **fictional company** (*Nordic Heavy Equipment Sp. z o.o.*, NHE).
 
-This repository demonstrates how to close **Foundation (Tier 1)** and **Design (Tier 2)** before building **Configuration (Tier 3)** in n8n, following Pascal Bornet's 3-tier and **6S Orchestration Design Canvas** (`S11` to `S68`) methodology.
+This repository demonstrates how to close **Foundation (Tier 1)** and **Design (Tier 2)** before building **Configuration (Tier 3)** in n8n, following Pascal Bornet's 3-tier and **6S Orchestration Design Canvas** (30+ governance checkpoints across 6 layers) methodology.
 
 > **Methodology legend:** **Atrophy** = loss of human domain skills from over-relying on AI; **Human Layer Index** = quarterly check that staff can still run the process manually; **Solve for N, Not for 1** = fix shared rules, sheets, or prompts rather than patching single records.
 
