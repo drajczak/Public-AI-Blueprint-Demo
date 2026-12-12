@@ -1,21 +1,22 @@
 {
   "metadata": {
     "workflow_name": "B2B Quote Handling, Tender Triage, and PDF Offer Generation (NHE)",
-    "named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o.)",
+    "named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o. - fictional)",
     "industry": "Heavy Machinery Sales and Manufacturing (B2B Industrial Equipment)",
     "deployment_stage": "new design",
     "complexity": "hybrid team",
     "layer_order_mode": "source-first"
   },
   "discovery": {
-    "eu_ai_act_risk": "limited",
+    "eu_ai_act_risk": "minimal",
     "impact_feasibility_quadrant": "quick_win",
     "pillars_summary": {
-      "problem": "Manual review of 5 tenders/day (2 h/day), manual assembly of ~30 PDF quotes/day from scattered Google Workspace files, and an unmaintained legacy MySQL CRM.",
-      "volumes": "30 quotes/day (15 reps x 2/day), 5 tenders/day, 1 web inquiry/week, 2 email inquiries/month, 1 tender bid/month.",
-      "crm_target": "Pipedrive CRM (migrating from custom MySQL CRM; native Google Workspace sync and official n8n node).",
-      "pricing_model": "Catalog price (+10-20%) and base/minimum price. Any quote below base price requires Sales Director approval.",
-      "gdpr_minimization": "B2B: company name, tax ID (NIP), business email. B2C: first name, email, and voivodeship only at inquiry stage; PII masked before LLM calls."
+      "problem": "Manual review of ~5 tenders/day (~2 h/day), manual assembly of ~30 PDF quotes/day (~440 h/month) from scattered Google Workspace files, and an unmaintained legacy MySQL CRM.",
+      "volumes": "30 quotes/day (~660/month from 15 field reps), ~5 tenders/day (~110/month), 1 web inquiry/week (~4/month), 2 email inquiries/month, 1 tender bid/month (~776 total runs/month).",
+      "crm_target": "Pipedrive CRM (migrating from custom MySQL CRM; native Google Workspace sync and official n8n trigger/action nodes).",
+      "pricing_model": "Catalog price (+10-20%) and authoritative base/minimum price stored in Google Sheets. Quoting below sheet base price requires Sales Director Send-and-Wait approval.",
+      "eu_ai_act_note": "Minimal risk (internal B2B triage and drafting). Human oversight is a voluntary governance practice; Art. 50 transparency applies only if the WordPress chat uses AI.",
+      "gdpr_minimization": "B2B: company name, tax ID (NIP), business email. B2C: first name, email, and voivodeship only at intake; NIP/email/IDs masked via regex before LLM calls."
     }
   },
   "bpmn": {
@@ -24,59 +25,59 @@
   },
   "layers_6s": {
     "S1_source": {
-      "S11_intent": "Cut inquiry handling, tender triage, and PDF quote assembly time by over 70% while keeping full human control over pricing, margin, and client relationships.",
+      "S11_intent": "Recover 310 to 365 team hours per month across quote assembly and tender triage while keeping human control over pricing, margin, and client relationships.",
       "S12_core_value": "Heavy machinery engineering knowledge, price negotiation, field relationships across 15 sales reps, and tender risk judgment.",
-      "S13_human_team": "15 field sales reps (1 per voivodeship, Silesia and Opole combined), 5 sales support specialists (1 per 3 reps), Marketing, Sales Director, Operations Leader.",
+      "S13_human_team": "23 operational staff: 15 field sales reps (1 per voivodeship, Silesia and Opole combined), 5 sales support specialists (1 per 3 reps), 1 marketing specialist, 1 sales director, 1 operations leader (plus external/IT automation admin).",
       "S14_atrophy_risks": [
         "Risk of losing full tender-reading discipline if staff over-rely on AI summaries.",
         "Risk of junior reps accepting suggested machine configurations without independent engineering checks."
       ]
     },
     "S2_success": {
-      "S21_outcome": "Every web, email, and tender inquiry reaches the assigned rep in Pipedrive in under 2 minutes, and each PDF quote is generated in under 10 minutes after HITL config.",
-      "S22_audience": "B2B and B2C clients (PDF quote recipients), 15 field sales reps, 5 sales support specialists, and the Sales Director.",
-      "S23_context": "Mid-sized Polish industrial company, scattered Google Workspace files, migrating from legacy MySQL CRM to Pipedrive, EU cloud data residency required.",
+      "S21_outcome": "Every web, email, field-visit, and tender item enters Pipedrive in under 2 minutes, and each quote draft is ready in under 10 to 15 minutes after rep configuration.",
+      "S22_audience": "B2B and B2C clients (quote recipients), 15 field sales reps, 5 sales support specialists, Marketing, Sales Director, and Operations Leader.",
+      "S23_context": "Fictional mid-sized Polish industrial company, scattered Google Workspace files, migrating from legacy MySQL CRM to Pipedrive, EU cloud data residency required.",
       "S24_quality_bar": {
         "good_examples": [
-          "A tender with a valid CPV code, HTTP 200 link, and matching voivodeship reaches the HITL-1 queue in under 2 minutes.",
-          "A PDF quote built from the unified price list shows exact catalog/base prices and waits in Gmail drafts for HITL-3 approval."
+          "A tender with a valid CPV code, HTTP 200 link, and matching voivodeship reaches the HITL-1 Send-and-Wait queue in under 2 minutes.",
+          "A quote below the Google Sheets base price pauses at HITL-2b until the Sales Director approves via Send-and-Wait."
         ],
         "bad_examples": [
-          "Sending a PDF quote below base price without recorded Sales Director approval.",
-          "Routing a tender report with a broken link or wrong voivodeship to a sales rep.",
-          "Sending a private individual's full home address to an external LLM."
+          "Creating a Gmail quote draft below the Google Sheets base price without recorded Sales Director approval.",
+          "Passing a tender with HTTP != 200 to an LLM or rep without flagging the broken link.",
+          "Sending unmasked NIP, email, or B2C street addresses to an external LLM."
         ]
       },
-      "S25_business_target": "Recover 220 to 300 team hours per month, cut tender triage from 120 min to under 20 min per day, and achieve 100% pipeline completeness in Pipedrive."
+      "S25_business_target": "Recover 310 to 365 hours per month (~31,000 to 36,500 PLN/month at 100 PLN/h blended rate) and reach 100% pipeline completeness in Pipedrive."
     },
     "S3_safety": {
-      "S31_named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o.)",
+      "S31_named_owner": "Operations Leader (Nordic Heavy Equipment Sp. z o.o. - fictional)",
       "S32_constraints": [
-        "Never send any PDF quote or email to a client automatically without HITL-3 approval.",
-        "Never generate or dispatch a quote below base (minimum) price without explicit Sales Director approval.",
-        "Never send unmasked B2C personal data beyond first name and voivodeship to LLM APIs."
+        "Never send any quote or email to a client automatically without HITL-3 rep review.",
+        "Never proceed below the Google Sheets base price without explicit Sales Director Send-and-Wait approval.",
+        "Never send unmasked NIP, email, or B2C personal data beyond first name and voivodeship to LLM APIs."
       ],
-      "S33_safety_bar": "Zero unapproved client sends (0%), 100% HTTP status checks on tender links before HITL-1, and full EU data residency.",
+      "S33_safety_bar": "Zero unapproved client sends (0%), 100% HTTP 200 status checks on tender links before LLM/HITL-1, and full EU data residency.",
       "S34_validation_checklist": [
-        "Verify required input fields (voivodeship, channel, tax ID for B2B).",
-        "Verify HTTP 200 status for every tender URL.",
-        "Compare proposed net price against the base price table before PDF generation."
+        "Verify Webhook body structure ($json.body) and required fields.",
+        "Verify HTTP 200 status for every tender URL before classification.",
+        "Read authoritative base_price from Google Sheets rather than trusting client/rep webhook payloads."
       ],
-      "S35_explainability": "Every tender card in Pipedrive and HITL-1 notification includes matched CPV codes, Regex keyword hits, and the AI classification rationale.",
+      "S35_explainability": "Every tender card and HITL-1 approval request includes matched CPV codes, HTTP status, and the AI classification rationale.",
       "S36_tech_vs_human_gate": {
         "technical_gates": [
-          "JSON schema and voivodeship presence check",
+          "Fail-closed ai_enabled check (defaults to PAUSE if unset)",
           "HTTP 200 verification for tender links",
-          "Deterministic base-price floor check against the price list"
+          "Authoritative Google Sheets base_price comparison"
         ],
         "human_gates": [
-          "HITL-1: Verify tender fit and links before routing to sales rep",
-          "HITL-2: Rep selects machine configuration and margin (+ Sales Director approval if below base price)",
-          "HITL-3: Rep approves generated PDF quote and Gmail draft before sending"
+          "HITL-1: Send-and-Wait tender approval before creating a Pipedrive tender bid deal",
+          "HITL-2 / HITL-2b: Rep selects config/price in Pipedrive (+ Sales Director Send-and-Wait approval if below sheet base price)",
+          "HITL-3: Rep attaches rendered PDF to Gmail draft and approves send"
         ]
       },
-      "S37_decision_log": "Audit log in Pipedrive and n8n storing case ID, timestamp, Regex/CPV filter output, HITL-1/2/3 decisions, and Sales Director approvals.",
-      "S38_access_scope": "Least privilege: n8n has read-only access to the Google Drive price-list folder, Gmail draft creation only (no auto-send before HITL-3), and scoped Pipedrive deal fields.",
+      "S37_decision_log": "Audit log in Pipedrive and n8n storing case ID, timestamp, CPV filter output, HITL-1/2b/3 decisions, aligned with ISO/IEC 42001 practices.",
+      "S38_access_scope": "Least privilege: n8n has read-only access to the Google Sheets price list, Gmail draft creation only (no auto-send), and scoped Pipedrive deal fields.",
       "S39_input_contract": {
         "required_fields": ["source_channel", "region_voivodeship", "inquiry_type", "contact_email"],
         "b2b_fields": ["company_name", "nip"],
@@ -87,22 +88,23 @@
     "S4_steering": {
       "autonomy_level": "human_in_the_loop",
       "S41_decision_rights": {
-        "ai_agent_and_n8n": "Pre-classify tenders after Python Regex/CPV, extract voivodeship, create Pipedrive deals, and generate PDF + Gmail drafts.",
-        "sales_support": "Perform HITL-1 tender verification and handle the manual fallback queue.",
-        "sales_rep": "Select machine config and margin (HITL-2) and approve final client dispatch (HITL-3).",
-        "sales_director": "Final binding approval on any price below base (minimum) price.",
-        "ops_leader": "Own the global ai_enabled switch and SLA escalations."
+        "ai_agent_and_n8n": "Pre-filter tenders, verify HTTP 200 links, mask PII, look up Google Sheets base prices, create Pipedrive deals, and prepare Gmail drafts.",
+        "sales_support": "Perform HITL-1 Send-and-Wait tender verification and handle the manual fallback queue.",
+        "sales_rep": "Log field-visit deals in Pipedrive (HITL-2) and approve final Gmail draft dispatch (HITL-3).",
+        "sales_director": "Binding Send-and-Wait approval on any price below Google Sheets base price.",
+        "ops_leader": "Own the fail-closed ai_enabled switch and 4-hour SLA escalations."
       },
       "S42_dependencies": {
         "upstream": [
           "WordPress contact form and chat (webhook)",
-          "Tender platform email reports + Python Regex/CPV script",
-          "Centralized Google Workspace price list (catalog and base prices)"
+          "Pipedrive deal trigger (field sales visits, ~30 quotes/day)",
+          "Tender platform reports + Python Regex/CPV script",
+          "Centralized Google Sheets price list (catalog and base prices)"
         ],
         "downstream": [
-          "Pipedrive CRM (pipeline stages and regional rep assignment)",
-          "Gmail API (quote draft with PDF attachment)",
-          "ISO/IEC 42001 audit log archive"
+          "Pipedrive CRM (pipeline stages and tender bid deals)",
+          "Gmail API (Send-and-Wait approvals and quote drafts)",
+          "Audit log archive aligned with ISO/IEC 42001 practices"
         ]
       }
     },
@@ -115,13 +117,13 @@
           "owner": "Sales Support"
         },
         {
-          "trigger": "Broken tender link (HTTP != 200) or missing CPV code",
+          "trigger": "Broken tender link (HTTP != 200)",
           "action": "CONTINUE WITH FLAG",
           "sla": "2 hours",
           "owner": "Sales Support (HITL-1)"
         },
         {
-          "trigger": "No HITL-1 response within 4 business hours",
+          "trigger": "No HITL-1 response within 4 business hours (PT4H)",
           "action": "PAUSE",
           "sla": "1 hour after escalation",
           "owner": "Operations Leader"
@@ -134,18 +136,18 @@
         }
       ],
       "S52_default_state": "PAUSE",
-      "S53_secondary_escalation": "If HITL-1 exceeds the 4-hour SLA or routing fails, n8n alerts the Operations Leader, who manually assigns the deal in Pipedrive.",
-      "S54_manual_fallback": "Setting ai_enabled = false in n8n routes all incoming inquiries and tender reports to the manual Sales Support and Marketing queue using Google Workspace templates."
+      "S53_secondary_escalation": "If HITL-1 exceeds the 4-hour PT4H timer or routing fails, the workflow escalates to the Operations Leader for manual assignment.",
+      "S54_manual_fallback": "Fail-closed ai_enabled check: when ai_enabled != true (or unset), all incoming items route directly to the manual Sales Support queue using Google Workspace templates."
     },
     "S6_sharpen": {
-      "S61_spot_check": "Weekly review of 10% random generated PDF quotes and rejected tenders by the Operations Leader and Sales Support.",
-      "S62_automated_validation": "Automated n8n checks before each stage: input JSON schema validation, HTTP 200 link checks, and deterministic base-price floor comparison.",
+      "S61_spot_check": "Weekly review of 10% random quote drafts and rejected tenders by the Operations Leader and Sales Support.",
+      "S62_automated_validation": "Automated n8n checks: Webhook body parsing, HTTP 200 link gate, and authoritative Google Sheets base-price comparison.",
       "S63_expert_review": "Monthly calibration of Regex keywords, CPV codes, and classification prompts with the Sales Director and two senior sales reps.",
-      "S64_post_incident": "Solve for N, Not for 1: every region-routing or pricing-template error updates the price list, voivodeship dictionary, or system prompt rather than patching one record.",
-      "S65_drift_monitor": "Monthly tracking of tender classification precision (HITL-1 acceptance rate), voivodeship routing accuracy, and manual edit rate on PDF drafts.",
+      "S64_post_incident": "Solve for N, Not for 1: every region-routing or pricing error updates the Google Sheet, voivodeship dictionary, or prompt template rather than patching one record.",
+      "S65_drift_monitor": "Monthly tracking of tender classification precision (HITL-1 acceptance rate), voivodeship routing accuracy, and manual edit rate on quote drafts.",
       "S66_human_layer_index": "Quarterly skills check confirming sales reps and support staff can still qualify tenders and calculate margins manually in Manual Fallback mode.",
-      "S67_governance_metrics": "Track 100% HITL-1/2/3 gate coverage, Sales Director approval turnaround time, and ai_enabled = false activation count.",
-      "S68_business_indicator": "Monthly hours saved on tender triage and PDF assembly, average lead response time (< 30 min), and Pipedrive pipeline completeness (target: 100%)."
+      "S67_governance_metrics": "Track 100% HITL-1/2b/3 gate coverage, Sales Director approval turnaround time, and fail-closed fallback activations.",
+      "S68_business_indicator": "Monthly hours recovered (target 310 to 365 h/month), average lead response time (< 30 min), and Pipedrive pipeline completeness (target: 100%)."
     }
   }
 }

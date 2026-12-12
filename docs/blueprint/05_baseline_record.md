@@ -1,18 +1,20 @@
 # 05. Baseline Record (Audit Trail and Validation Results)
 
 ## 1. Pre-configuration session metadata
-1. Project: Nordic Heavy Equipment Sp. z o.o. (NHE), fully anonymized B2B demo.
+1. Project: Nordic Heavy Equipment Sp. z o.o. (NHE, fictional company), anonymized B2B demo.
 2. Business and safety owner: Operations Leader.
-3. Scope: inbound inquiry routing (web, chat, email, field visits), tender report triage, and PDF quote generation.
+3. Scope: inbound inquiry routing (web, chat, email), field-visit Pipedrive quotes, tender report triage, and quote draft generation.
 4. Record date: 2026-12-12.
 
 ## 2. Discovery interview baseline (Phase 0)
-1. Team structure: 15 field sales reps (1 per voivodeship, Silesia and Opole combined), 5 sales support specialists (1 per 3 reps), 1 marketing specialist, and 1 sales director.
-2. Volumes: 2 quotes per day per rep (~30 quotes/day), ~5 tender reports to verify per day (~2 h/day), 1 tender bid per month (up to 2 business days to prepare), 1 WordPress inquiry per week, and 2 general email inquiries per month.
-3. Systems: migrate from custom MySQL CRM to Pipedrive, consolidate scattered Google Workspace price lists, extend existing Python script (Regex and CPV codes), and orchestrate with n8n.
-4. Pricing and GDPR rules: catalog price is 10 to 20% above base (minimum) price. Quoting below base price requires Sales Director approval. B2C inquiries collect only first name, email, and voivodeship at intake.
+1. Team structure: 23 operational staff (15 field sales reps, 5 sales support specialists, 1 marketing specialist, 1 sales director, 1 operations leader), plus IT/Automation Admin.
+2. Volumes: ~30 quotes/day (~660/month), ~5 tender reports/day (~110/month), 1 tender bid/month (up to 2 business days), 1 WordPress inquiry/week (~4/month), 2 email inquiries/month (~776 total runs/month).
+3. Systems: migrate from custom MySQL CRM to Pipedrive, centralize price lists in Google Sheets, extend Python Regex/CPV script, and orchestrate with n8n.
+4. Pricing and GDPR rules: catalog price is 10 to 20% above Google Sheets base (minimum) price. Quoting below base price requires Sales Director Send-and-Wait approval. B2C inquiries collect only first name, email, and voivodeship at intake; NIP and emails are masked before LLM calls.
 
-## 3. Automated validation results (`validate_canvas.py`)
+## 3. Automated structural validation (`scripts/validate_canvas.py`)
+
+> **Scope note:** `validate_canvas.py` checks JSON schema completeness, cross-layer consistency between `S1`–`S6`, and BPMN 2.0 XML structure (`process`, `lanes`, `startEvent`, `endEvent`, `userTask`). It is a static pre-configuration check, not a runtime n8n execution test.
 
 Command executed:
 ```bash
@@ -40,4 +42,4 @@ python3 scripts/validate_canvas.py \
 8. `[PASS]` CC-8 BPMN AS-IS & TO-BE Structural Integrity
 9. `[PASS]` CC-9 TO-BE BPMN HITL Alignment
 
-Final result: **PASS (14/14)**. No open blockers before Tier 3 (n8n workflow configuration).
+Final result: **PASS (14/14)**.

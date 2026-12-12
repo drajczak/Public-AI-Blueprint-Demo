@@ -1,80 +1,83 @@
 # 01. AI Discovery and Pre-Configuration Audit (Phase 0)
 
+> **Methodology note:** This blueprint applies Pascal Bornet's 3-tier model (*Tier 1 Foundation -> Tier 2 Design -> Tier 3 Configuration*) and the **6S Orchestration Design Canvas** (`S11` to `S68`). Key terms: **Atrophy** means loss of human domain skills due to over-reliance on AI; **Human Layer Index** tracks whether staff can still execute the process manually during fallback; **Solve for N, Not for 1** means fixing shared rules, sheets, or prompts rather than patching single records.
+
 ## 1. Project initialization fields
 
 | Field | Value |
 |---|---|
 | `workflow_name` | B2B Quote Handling, Tender Triage, and PDF Offer Generation (NHE) |
-| `named_owner` | Operations Leader (Nordic Heavy Equipment Sp. z o.o.) |
+| `named_owner` | Operations Leader (Nordic Heavy Equipment Sp. z o.o., fictional company) |
 | `industry` | Heavy Machinery Sales and Manufacturing (B2B Industrial Equipment) |
 | `deployment_stage` | `new design` |
-| `complexity` | `hybrid team` (15 field sales reps, 5 sales support specialists, marketing, sales director, n8n orchestration, AI agents) |
+| `complexity` | `hybrid team` (23 operational staff: 15 field sales reps, 5 sales support specialists, 1 marketing specialist, 1 sales director, 1 operations leader) |
 
 ---
 
 ## 2. 12-Pillar AI Discovery
 
 ### Pillar 1. Business problem and bottleneck
-Field visits and calls by 15 regional sales reps generate most sales at Nordic Heavy Equipment (NHE). However, the team loses operational capacity in three areas:
-1. Manual tender report review takes around 2 hours per day (around 5 tenders per day), while the company bids on 1 tender per month on average.
-2. Manual PDF quote creation takes around 30 quotes per day (2 quotes per rep) using scattered price lists and draft templates in Google Workspace.
-3. Manual entry into a legacy custom MySQL CRM creates pipeline blind spots, and website or chat inquiries (WordPress) wait for manual forwarding by marketing.
+Field visits and calls by 15 regional sales reps generate most sales at Nordic Heavy Equipment (NHE, fictional company). The team loses operational capacity in three areas:
+1. Manual tender report review takes ~2 hours per day (~5 tenders per day, ~44 hours/month), while the company bids on 1 tender per month on average.
+2. Manual PDF quote assembly takes ~35 to 45 min per quote across ~30 quotes per day (~660 quotes/month, or ~440 hours/month) using scattered price lists and draft templates in Google Workspace.
+3. Manual entry into a legacy custom MySQL CRM leaves the pipeline incomplete, and website or chat inquiries (~6/month) wait for manual forwarding by marketing.
 
 ### Pillar 2. Measurable success criteria (KPIs)
 
 | Area | Current state (AS-IS) | Target state (TO-BE) |
 |---|---|---|
-| Daily tender report review | ~120 min per day | Under 20 min per day (HITL review) |
-| PDF quote preparation | 35 to 45 min per quote | Under 10 min per quote (config + HITL) |
+| Daily tender report review | ~120 min/day (~44 h/month) | < 20 min/day (~7 h/month via HITL-1) |
+| Quote preparation | 35 to 45 min/quote (~440 h/month) | 10 to 15 min/quote (~110 to 165 h/month) |
 | Website and email lead routing | Manual by marketing (hours or days) | Automatic in under 2 min |
-| CRM pipeline completeness | Incomplete, irregular updates | 100% of deals logged automatically in Pipedrive |
+| CRM pipeline completeness | Incomplete, manual MySQL entry | 100% of deals logged in Pipedrive |
 
 ### Pillar 3. Data state, structure, and API availability
 Product specs, price lists (catalog price is 10 to 20% above the base/minimum price), margin rules, and draft PDF templates live in scattered files across Google Workspace. The website form and chat run on WordPress. Tender reports arrive by email from tender portals and pass through an existing Python script (Regex and CPV codes).
 
-The legacy custom MySQL CRM lacks a clean API and blocks reliable automation. This blueprint recommends migrating the sales pipeline to **Pipedrive**, a commercial CRM built for B2B sales teams with native Google Workspace sync and an official n8n integration.
+The legacy custom MySQL CRM lacks a clean API and blocks reliable automation. This blueprint recommends migrating the sales pipeline to **Pipedrive** (23 seats), a commercial CRM built for B2B sales teams with native Google Workspace sync and official n8n trigger/action nodes.
 
 ### Pillar 4. Transaction volumes and seasonality
-1. Commercial quotes: 2 quotes per day per rep on average (~30 quotes per day, ~600 to 660 per month).
-2. Tenders: ~5 reports to review per day (~100 to 110 per month). Selected tenders (~1 per month) take up to 2 business days to prepare.
-3. Website inquiries: ~1 inquiry per week (~4 per month).
+1. Commercial quotes (primarily from field visits): 2 quotes per day per rep (~30 quotes/day, ~660/month across 22 business days).
+2. Tenders: ~5 reports to review per day (~110/month). Selected tenders (~1/month) take up to 2 business days to prepare.
+3. Website inquiries: ~1 inquiry per week (~4/month).
 4. General inbox inquiries: ~2 inquiries per month.
+5. Total estimated workflow runs: ~660 quote/Pipedrive events + ~110 tender runs + ~6 web/email runs = **~776 runs per month** (~780/month).
 
 ### Pillar 5. Error tolerance and cost of mistakes
-Quoting below the base (minimum) price without Sales Director approval directly cuts company margin. Wrong machine configuration, broken tender links, or unverified PDF attachments risk losing contracts and trust. No message or quote can leave the company without human approval.
+Quoting below the base (minimum) price without Sales Director approval directly cuts company margin. Therefore, `base_price` must be read from an authoritative Google Sheet rather than trusted from a rep's webhook payload. Broken tender links or unverified quote attachments risk losing contracts and trust.
 
 ### Pillar 6. Human-in-the-Loop (HITL) requirements
-The process enforces three mandatory HITL gates:
-1. HITL-1 (Tender triage): a human verifies Python/AI-selected tenders (link validity and CPV fit) before routing them to regional sales reps.
-2. HITL-2 (Configuration and margin): the sales rep selects the machine configuration and margin. If the price drops below the base (minimum) price, the workflow requires Sales Director approval.
-3. HITL-3 (Quote dispatch): the sales rep reviews and approves the generated PDF quote and Gmail draft before sending to the client.
+The process enforces three HITL gates:
+1. HITL-1 (Tender triage): Sales Support verifies Python/AI-selected tenders via a blocking Send-and-Wait approval before creating a tender bid deal in Pipedrive.
+2. HITL-2 / HITL-2b (Configuration and margin): the sales rep logs the machine configuration and proposed price in Pipedrive. If `proposed_price` is below the Google Sheets `base_price`, a blocking Send-and-Wait gate requires Sales Director approval.
+3. HITL-3 (Quote dispatch): the sales rep attaches the rendered PDF to the Gmail draft and approves sending to the client.
 
 ### Pillar 7. Integrations and protocols
-The n8n orchestrator connects five systems:
-1. WordPress (webhook from contact form and chat).
-2. Google Workspace / Gmail API (receive tender reports and inquiries, create Gmail drafts, read centralized Google Sheets price lists).
-3. Existing Python script (Regex and CPV pre-filtering) executed before AI classification.
-4. Pipedrive REST API and webhooks (create deals, assign by voivodeship, update pipeline stages).
-5. PDF generator (render quotes from a unified HTML or Google Docs template).
+The n8n orchestrator connects:
+1. WordPress webhook (website form and chat).
+2. Pipedrive trigger and REST API (captures field-visit deals and updates pipeline stages).
+3. Google Sheets (authoritative centralized price list for `base_price` lookups).
+4. Gmail API (Send-and-Wait approvals for HITL-1 and HITL-2b, plus quote drafts for HITL-3).
+5. Python Regex/CPV pre-filter + EU LLM API (with regex PII masking before LLM calls).
 
 ### Pillar 8. Legal and regulatory constraints
-1. GDPR data minimization: for B2B clients, the system processes company name, tax ID (NIP), and business email. For private individuals (B2C), initial routing collects only first name, email, and voivodeship (no full street address until contract stage). Personal identifiers are masked before sending text to any LLM.
-2. EU AI Act: the system supports internal B2B sales workflows and makes no autonomous legal or credit decisions about individuals. Risk classification is **limited** with mandatory human oversight.
-3. ISO/IEC 42001: every model call, below-base-price approval, and HITL decision is logged with timestamp and owner.
+1. GDPR data minimization: B2B records store company name, tax ID (NIP), and business email. B2C records collect only first name, email, and voivodeship at intake (no full street address until contract stage). NIP, phone IDs, and emails are masked before sending text to an LLM.
+2. EU AI Act: classified as **Minimal Risk** (internal B2B triage and drafting, with no automated decisions affecting individuals). Human oversight is applied as a voluntary governance practice. Article 50 transparency obligations would apply only if the WordPress chat uses an AI bot.
+3. ISO/IEC 42001: decision logging and access controls are **aligned with ISO/IEC 42001** AI management system practices.
 
 ### Pillar 9. Organizational readiness and team adoption
-The team includes 15 field sales reps (1 per voivodeship, with Silesia and Opole combined), 5 sales support specialists (1 per 3 reps), 1 marketing specialist, and 1 sales director. Automation removes repetitive data entry and PDF assembly while keeping pricing, negotiation, and client relationships in human hands. This protects core sales skills from atrophy.
+The operational team has **23 staff**: 15 field sales reps (1 per voivodeship, Silesia and Opole combined), 5 sales support specialists (1 per 3 reps), 1 marketing specialist, 1 sales director, and 1 operations leader (supported by an existing or external IT/Automation Administrator). Automation removes repetitive CRM entry and draft assembly while keeping pricing, negotiation, and client relationships in human hands.
 
 ### Pillar 10. Architectural preferences
-All components (n8n, Pipedrive, Google Workspace, and EU-hosted LLM APIs with zero data retention/training) must operate within the European Union for GDPR compliance.
+All components (n8n, Pipedrive, Google Workspace, and EU-hosted LLM APIs with zero training on client data) must operate within the European Union.
 
 ### Pillar 11. Fail-safe and fallback procedures
-The workflow includes a global `ai_enabled` switch. Setting `ai_enabled = false` or encountering an LLM API failure routes all inquiries and tender reports to the Manual Fallback queue handled by Sales Support and Marketing using unified Google Workspace templates.
+The `ai_enabled` switch operates **fail-closed** (defaulting to `PAUSE` if unset or not `"true"`). When disabled or on LLM API failure, incoming items route to the Manual Fallback queue handled by Sales Support using Google Workspace templates.
 
 ### Pillar 12. Target ownership model
 1. Business and safety owner: Operations Leader.
 2. Below-base-price approval owner: Sales Director.
-3. Technical owner (n8n, Pipedrive, and templates): IT / Automation Administrator.
+3. Technical owner: IT / Automation Administrator (external or existing IT role).
 
 ---
 
@@ -82,33 +85,40 @@ The workflow includes a global `ai_enabled` switch. Setting `ai_enabled = false`
 
 | Initiative | Business Impact | Technical Feasibility | Decision |
 |---|---|---|---|
-| Automated tender triage (Regex/CPV + AI + HITL) | High | High | Quick Win (MVP) |
-| Web/email lead routing to Pipedrive by voivodeship | Medium | High | Quick Win (MVP) |
-| PDF quote generator with margin gate and HITL | Very High | High | Quick Win (MVP) |
-| Price list centralization in Google Workspace | High | Medium | Prerequisite for PDF generator |
+| Quote workflow from Pipedrive + Google Sheets + HITL-2b/3 (~660/mo) | Very High | High | Quick Win (Primary ROI driver) |
+| Automated tender triage: Regex/CPV + HTTP 200 + AI + HITL-1 (~110/mo) | High | High | Quick Win (MVP) |
+| Price list consolidation in Google Sheets | High | Medium | Prerequisite for price-floor gate |
+| Web/email lead routing to Pipedrive (~6/mo) | Low (small volume) | High | Low-volume quick win (bundled for CRM completeness) |
 | AI assistant for 2-day tender documentation | High | Low / Medium | Strategic Bet (Phase 2) |
 
 ---
 
 ## 4. Risk Classification (EU AI Act & ISO/IEC 42001)
 
-The system falls under **Limited Risk** in the EU AI Act. It categorizes B2B inquiries, summarizes tender reports, and prepares draft PDF quotes. Humans keep full decision rights over machine configuration, margin, and client email dispatch. All logs satisfy ISO/IEC 42001 traceability requirements.
+The system is classified as **Minimal Risk** under the EU AI Act because it performs internal B2B classification and draft preparation. Voluntary human oversight (HITL-1, HITL-2b, HITL-3) prevents unapproved discounts or client sends. Logging and ownership practices are **aligned with ISO/IEC 42001**.
 
 ---
 
-## 5. 5-Level ROI Model (McKinsey QuantumBlack) and Budget
+## 5. 5-Layer ROI Model (McKinsey QuantumBlack) and Budget
 
-| ROI Level | Metric | Target / Estimate |
+Adapted from McKinsey QuantumBlack's five-layer AI measurement framework ([From promise to impact: How companies can measure and realize the full value of AI](https://www.mckinsey.com/capabilities/quantumblack/our-insights/from-promise-to-impact-how-companies-can-measure-and-realize-the-full-value-of-ai)):
+
+| Layer | Metric | Calculation / Target |
 |---|---|---|
-| Level 1 (Financial Impact) | Team hours saved and margin protection | Recover 220 to 300 hours per month across sales and support |
-| Level 2 (Strategic Outcomes) | Lead response time | Cut response time from hours/days to under 30 min |
-| Level 3 (Operational KPIs) | Tender triage and quote assembly time | Cut tender triage by ~80% (from 44 h to ~7 h per month) |
-| Level 4 (User Adoption) | Pipedrive pipeline usage | 100% of quotes generated and logged via the new workflow within 60 days |
-| Level 5 (Technical Performance) | Link check and routing accuracy | Over 98% accurate territory assignment and 0% unapproved quote sends |
+| 1. Financial / Business Impact | Monthly capacity recovered in PLN | 310 to 365 h/month x 100 PLN/h illustrative blended cost = **31,000 to 36,500 PLN/month** |
+| 2. Strategic Outcomes | Lead response time and margin protection | Response < 30 min; 0% unapproved below-base discounts |
+| 3. Operational KPIs | Hours saved in quotes & tenders | Quotes: ~660 x 25-30 min = **275 to 330 h/mo**; Tenders: ~22 days x 100 min = **~37 h/mo** |
+| 4. User Adoption | Pipedrive pipeline usage | 100% of quotes and tenders logged in Pipedrive within 60 days |
+| 5. Technical Performance | Link check & routing accuracy | 100% HTTP 200 gate before LLM; >98% territory routing accuracy |
 
 ### Budget split (CapEx and OpEx)
-1. CapEx (one-time setup): Pipedrive setup and MySQL data migration, Google Workspace price list consolidation, n8n workflow build and testing, and PDF template setup (estimated 40 to 60 engineering hours).
-2. OpEx (monthly run): Pipedrive seats (~20 users), EU n8n hosting, low LLM token costs (~750 runs/month after Python Regex/CPV filtering), and HITL review time.
+1. **CapEx (one-time build, 120 to 160 engineering hours, ~18,000 to 24,000 PLN at 150 PLN/h):**
+   - MySQL CRM cleanup and migration to Pipedrive: 40 to 50 h.
+   - Google Workspace price-list consolidation into Google Sheets: 20 to 30 h.
+   - n8n workflow, Python CPV script integration, and PDF template setup: 40 to 50 h.
+   - QA, UAT, and team onboarding: 20 to 30 h.
+   - Estimated payback period on recovered capacity: **~1 month** after full adoption.
+2. **OpEx (monthly run):** 23 Pipedrive seats, EU n8n hosting, low LLM API cost (~780 runs/month after Python pre-filtering), and HITL review time.
 
 ---
 
@@ -118,7 +128,7 @@ The system falls under **Limited Risk** in the EU AI Act. It categorizes B2B inq
 
 ```mermaid
 flowchart TD
-    A["Inquiry (Web, Email, Chat) or Tender Report"] --> B{"Channel?"}
+    A["Inquiry (Web, Email, Chat), Field Visit, or Tender Report"] --> B{"Channel?"}
     B -->|"Web / Chat"| C["Marketing forwards manually to regional rep"]
     B -->|"Tender Email"| D["Python Regex/CPV script + 2 h/day manual review"]
     B -->|"Field Visit / Call"| E["Rep logs deal manually in MySQL CRM"]
@@ -138,21 +148,21 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S["Start: Inquiry or Tender Report"] --> KS{"ai_enabled = true?"}
-    KS -->|"No (Manual Fallback)"| MF["Manual Queue: Sales Support & Marketing"]
-    KS -->|"Yes"| R{"Input Type"}
-    R -->|"Web / Email"| P1["n8n: Minimize PII & route by voivodeship to Pipedrive"]
-    R -->|"Tender"| P2["Python Regex/CPV + EU AI: Classify & check HTTP 200 links"]
-    P2 --> H1["HITL-1: Verify tender & links before sending to rep"]
-    H1 -->|"Rejected"| E1["Archive in Pipedrive"]
-    H1 -->|"Approved"| P1
-    P1 --> H2["HITL-2: Rep selects machine config & margin"]
-    H2 --> G1{"Below base price?"}
-    G1 -->|"Yes"| DH["Sales Director approval gate"]
-    G1 -->|"No"| PDF["n8n: Generate PDF quote & Gmail draft"]
-    DH -->|"Approved"| PDF
-    DH -->|"Rejected"| H2
-    PDF --> H3["HITL-3: Rep approves PDF & sends email"]
-    H3 --> CRM["Automatic Pipedrive stage update"]
-    CRM --> E2["End"]
+    S1["Trigger 1: WordPress / Email Webhook"] --> KS{"ai_enabled = true? (Fail-Closed)"}
+    S2["Trigger 2: Pipedrive Deal (Field Visits)"] --> KS
+    KS -->|"No / Unset (PAUSE)"| MF["Manual Fallback: Sales Support Queue"]
+    KS -->|"Yes"| P0["n8n: Parse $json.body, CPV Filter & Mask PII"]
+    P0 --> R{"Tender or Quote?"}
+    R -->|"Tender"| L1["Check Link HTTP 200"]
+    L1 -->|"Not 200"| FL["Flag Broken Link (2h SLA)"]
+    L1 -->|"200 OK"| AI["EU LLM Classify Tender (Masked PII)"]
+    AI --> H1["HITL-1: Send-and-Wait Tender Approval"]
+    H1 -->|"Rejected"| AR["Archive Rejected Tender"]
+    H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive (2-day docs)"]
+    R -->|"Quote / Field Visit"| GS["Google Sheets: Read Authoritative Base Price"]
+    GS --> G1{"proposed_price < base_price?"}
+    G1 -->|"Yes"| DH["HITL-2b: Sales Director Send-and-Wait Approval"]
+    DH -->|"Rejected"| RJ["Notify Rep: Discount Rejected"]
+    DH -->|"Approved"| DR["Create Clean Gmail Draft (HITL-3) & Update Pipedrive"]
+    G1 -->|"No"| DR
 ```
