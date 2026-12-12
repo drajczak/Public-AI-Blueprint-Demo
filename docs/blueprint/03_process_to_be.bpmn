@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_NHE_TO_BE"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_NHE_TO_BE">
+    <bpmn:participant id="Participant_External_TOBE" name="Klient i Platforma Przetargowa" />
+    <bpmn:participant id="Participant_NHE_TOBE" name="Nordic Heavy Equipment (TO-BE)" processRef="Process_TO_BE" />
+    <bpmn:messageFlow id="Msg_TOBE_In" name="Zapytanie WWW / e-mail / raport przetargowy" sourceRef="Participant_External_TOBE" targetRef="Start_TOBE" />
+    <bpmn:messageFlow id="Msg_TOBE_Out" name="Zatwierdzona oferta PDF (e-mail)" sourceRef="Task_HITL_SendOffer" targetRef="Participant_External_TOBE" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_TO_BE" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_TOBE">
+      <bpmn:lane id="Lane_Human" name="Człowiek (Handlowiec, Wsparcie Sprzedaży, Dyrektor Handlowy, Lider Operacyjny)">
+        <bpmn:flowNodeRef>Task_ManualFallback</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_ManualFallback</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_HITL_TenderVerify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Boundary_TenderTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalateOpsLeader</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_TenderApproved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_TenderArchived</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_HITL_ConfigMargin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_BasePrice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_DirectorApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DirectorDecision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_HITL_SendOffer</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Agent" name="Agent AI i Orkiestracja (n8n)">
+        <bpmn:flowNodeRef>Start_TOBE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_KillSwitch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_InputType</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AITenderTriage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Boundary_AIError_Triage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AIRouteLead</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Boundary_AIError_Route</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Systems" name="Systemy i Narzędzia (Pipedrive CRM, Google Workspace, Generator PDF, Skrypt CPV)">
+        <bpmn:flowNodeRef>Task_PythonCPV_TOBE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SyncPipedrive_In</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_GeneratePDF_Draft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SyncPipedrive_Out</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_TOBE_Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_TOBE" name="Wpłynięcie zapytania lub raportu" />
+    <bpmn:exclusiveGateway id="Gateway_KillSwitch" name="Czy ai_enabled = true?" />
+    <bpmn:userTask id="Task_ManualFallback" name="Obsłuż sprawę ręcznie na szablonach Google Workspace (Manual Fallback)" />
+    <bpmn:endEvent id="End_ManualFallback" name="Sprawa obsłużona w trybie awaryjnym" />
+
+    <bpmn:exclusiveGateway id="Gateway_InputType" name="Typ wejścia?" />
+    <bpmn:serviceTask id="Task_PythonCPV_TOBE" name="Filtruj przetargi skryptem Python (Regex i CPV)" />
+    <bpmn:serviceTask id="Task_AITenderTriage" name="Sklasyfikuj przetarg AI i zweryfikuj ważność linków" />
+    <bpmn:boundaryEvent id="Boundary_AIError_Triage" name="Błąd API lub timeout AI" attachedToRef="Task_AITenderTriage" />
+
+    <bpmn:userTask id="Task_HITL_TenderVerify" name="HITL-1: Zweryfikuj przetarg i linki przed wysyłką do handlowca" />
+    <bpmn:boundaryEvent id="Boundary_TenderTimeout" name="Przekroczony czas SLA (4 h)" attachedToRef="Task_HITL_TenderVerify" />
+    <bpmn:userTask id="Task_EscalateOpsLeader" name="Przekaż eskalację do Lidera Operacyjnego" />
+
+    <bpmn:exclusiveGateway id="Gateway_TenderApproved" name="Czy przetarg zatwierdzony?" />
+    <bpmn:endEvent id="End_TenderArchived" name="Przetarg zarchiwizowany" />
+
+    <bpmn:serviceTask id="Task_AIRouteLead" name="Wyodrębnij dane (minimalizacja PII) i przypisz województwo" />
+    <bpmn:boundaryEvent id="Boundary_AIError_Route" name="Błąd API lub brak danych regionu" attachedToRef="Task_AIRouteLead" />
+    <bpmn:serviceTask id="Task_SyncPipedrive_In" name="Utwórz lub zaktualizuj szansę w Pipedrive CRM" />
+
+    <bpmn:userTask id="Task_HITL_ConfigMargin" name="HITL-2: Dobierz konfigurację maszyny i marżę w Pipedrive" />
+    <bpmn:exclusiveGateway id="Gateway_BasePrice" name="Czy cena poniżej bazowej?" />
+    <bpmn:userTask id="Task_DirectorApproval" name="Zaakceptuj zejście poniżej ceny bazowej" />
+    <bpmn:exclusiveGateway id="Gateway_DirectorDecision" name="Czy dyrektor zatwierdził?" />
+
+    <bpmn:serviceTask id="Task_GeneratePDF_Draft" name="Wygeneruj ofertę PDF z cennika i przygotuj szkic maila" />
+    <bpmn:userTask id="Task_HITL_SendOffer" name="HITL-3: Zatwierdź PDF i wyślij maila do klienta" />
+    <bpmn:serviceTask id="Task_SyncPipedrive_Out" name="Zapisz PDF i zaktualizuj etap lejka w Pipedrive" />
+    <bpmn:endEvent id="End_TOBE_Done" name="Oferta wysłana i zalogowana" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_1" sourceRef="Start_TOBE" targetRef="Gateway_KillSwitch" />
+    <bpmn:sequenceFlow id="Flow_TOBE_2" name="ai_enabled = false" sourceRef="Gateway_KillSwitch" targetRef="Task_ManualFallback" />
+    <bpmn:sequenceFlow id="Flow_TOBE_3" sourceRef="Task_ManualFallback" targetRef="End_ManualFallback" />
+    <bpmn:sequenceFlow id="Flow_TOBE_4" name="ai_enabled = true" sourceRef="Gateway_KillSwitch" targetRef="Gateway_InputType" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_5" name="Przetarg" sourceRef="Gateway_InputType" targetRef="Task_PythonCPV_TOBE" />
+    <bpmn:sequenceFlow id="Flow_TOBE_6" name="WWW / E-mail / Wizyta" sourceRef="Gateway_InputType" targetRef="Task_AIRouteLead" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_7" sourceRef="Task_PythonCPV_TOBE" targetRef="Task_AITenderTriage" />
+    <bpmn:sequenceFlow id="Flow_TOBE_8" sourceRef="Boundary_AIError_Triage" targetRef="Task_ManualFallback" />
+    <bpmn:sequenceFlow id="Flow_TOBE_9" sourceRef="Task_AITenderTriage" targetRef="Task_HITL_TenderVerify" />
+    <bpmn:sequenceFlow id="Flow_TOBE_10" sourceRef="Boundary_TenderTimeout" targetRef="Task_EscalateOpsLeader" />
+    <bpmn:sequenceFlow id="Flow_TOBE_11" sourceRef="Task_EscalateOpsLeader" targetRef="Task_ManualFallback" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_12" sourceRef="Task_HITL_TenderVerify" targetRef="Gateway_TenderApproved" />
+    <bpmn:sequenceFlow id="Flow_TOBE_13" name="Nie" sourceRef="Gateway_TenderApproved" targetRef="End_TenderArchived" />
+    <bpmn:sequenceFlow id="Flow_TOBE_14" name="Tak" sourceRef="Gateway_TenderApproved" targetRef="Task_AIRouteLead" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_15" sourceRef="Boundary_AIError_Route" targetRef="Task_ManualFallback" />
+    <bpmn:sequenceFlow id="Flow_TOBE_16" sourceRef="Task_AIRouteLead" targetRef="Task_SyncPipedrive_In" />
+    <bpmn:sequenceFlow id="Flow_TOBE_17" sourceRef="Task_SyncPipedrive_In" targetRef="Task_HITL_ConfigMargin" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_18" sourceRef="Task_HITL_ConfigMargin" targetRef="Gateway_BasePrice" />
+    <bpmn:sequenceFlow id="Flow_TOBE_19" name="Tak (poniżej bazowej)" sourceRef="Gateway_BasePrice" targetRef="Task_DirectorApproval" />
+    <bpmn:sequenceFlow id="Flow_TOBE_20" name="Nie" sourceRef="Gateway_BasePrice" targetRef="Task_GeneratePDF_Draft" />
+    <bpmn:sequenceFlow id="Flow_TOBE_21" sourceRef="Task_DirectorApproval" targetRef="Gateway_DirectorDecision" />
+    <bpmn:sequenceFlow id="Flow_TOBE_22" name="Tak" sourceRef="Gateway_DirectorDecision" targetRef="Task_GeneratePDF_Draft" />
+    <bpmn:sequenceFlow id="Flow_TOBE_23" name="Nie (popraw marżę)" sourceRef="Gateway_DirectorDecision" targetRef="Task_HITL_ConfigMargin" />
+
+    <bpmn:sequenceFlow id="Flow_TOBE_24" sourceRef="Task_GeneratePDF_Draft" targetRef="Task_HITL_SendOffer" />
+    <bpmn:sequenceFlow id="Flow_TOBE_25" sourceRef="Task_HITL_SendOffer" targetRef="Task_SyncPipedrive_Out" />
+    <bpmn:sequenceFlow id="Flow_TOBE_26" sourceRef="Task_SyncPipedrive_Out" targetRef="End_TOBE_Done" />
+  </bpmn:process>
+</bpmn:definitions>

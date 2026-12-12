@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_NHE_AS_IS"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_NHE_AS_IS">
+    <bpmn:participant id="Participant_External_ASIS" name="Klient i Platforma Przetargowa" />
+    <bpmn:participant id="Participant_NHE_ASIS" name="Nordic Heavy Equipment (AS-IS)" processRef="Process_AS_IS" />
+    <bpmn:messageFlow id="Msg_InquiryIn" name="Zapytanie WWW / e-mail / raport przetargowy" sourceRef="Participant_External_ASIS" targetRef="Start_ASIS" />
+    <bpmn:messageFlow id="Msg_OfferOut" name="Wysłana oferta PDF (e-mail)" sourceRef="Task_SendOffer_ASIS" targetRef="Participant_External_ASIS" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_AS_IS" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_ASIS">
+      <bpmn:lane id="Lane_Marketing" name="Marketing">
+        <bpmn:flowNodeRef>Task_MarketingForward</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SalesRep" name="Handlowiec Terenowy (15 osób)">
+        <bpmn:flowNodeRef>Start_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Channel_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManualCRM_Entry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SelectConfigMargin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_BelowBase_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendOffer_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_UpdateCRM_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_OfferSent_ASIS</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SalesSupport" name="Wsparcie Sprzedaży (5 osób)">
+        <bpmn:flowNodeRef>Task_VerifyTenders_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_TenderFit_ASIS</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PrepareTenderDocs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManualDraftPDF</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_TenderRejected_ASIS</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SalesDirector" name="Dyrektor Handlowy">
+        <bpmn:flowNodeRef>Task_ApproveDiscount_ASIS</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_LegacySystems" name="Systemy Obecne (Google Workspace, CRM MySQL, Skrypt Python)">
+        <bpmn:flowNodeRef>Task_PythonCPV_ASIS</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_ASIS" name="Wpłynięcie zapytania lub raportu przetargowego" />
+    <bpmn:exclusiveGateway id="Gateway_Channel_ASIS" name="Kanał wejścia?" />
+
+    <bpmn:userTask id="Task_MarketingForward" name="Odbierz zapytanie z WordPressa i przekaż ręcznie do handlowca" />
+    <bpmn:serviceTask id="Task_PythonCPV_ASIS" name="Filtruj raporty przetargowe skryptem Python (Regex i CPV)" />
+    <bpmn:userTask id="Task_VerifyTenders_ASIS" name="Zweryfikuj ręcznie ok. 5 przetargów dziennie (ok. 2 h)" />
+    <bpmn:exclusiveGateway id="Gateway_TenderFit_ASIS" name="Czy przetarg pasuje?" />
+    <bpmn:userTask id="Task_PrepareTenderDocs" name="Przygotuj dokumentację przetargową (do 2 dni roboczych)" />
+    <bpmn:endEvent id="End_TenderRejected_ASIS" name="Przetarg odrzucony" />
+
+    <bpmn:userTask id="Task_ManualCRM_Entry" name="Zarejestruj sprawę ręcznie w CRM MySQL" />
+    <bpmn:userTask id="Task_SelectConfigMargin" name="Dobierz maszynę i marżę na podstawie plików w Google Workspace" />
+    <bpmn:userTask id="Task_ManualDraftPDF" name="Złóż ręcznie ofertę PDF z roboczego szablonu" />
+    <bpmn:exclusiveGateway id="Gateway_BelowBase_ASIS" name="Czy cena poniżej bazowej?" />
+    <bpmn:userTask id="Task_ApproveDiscount_ASIS" name="Zaakceptuj cenę poniżej bazowej" />
+    <bpmn:userTask id="Task_SendOffer_ASIS" name="Wyślij ofertę PDF mailem do klienta" />
+    <bpmn:userTask id="Task_UpdateCRM_ASIS" name="Zaktualizuj ręcznie status w CRM MySQL" />
+    <bpmn:endEvent id="End_OfferSent_ASIS" name="Oferta wysłana" />
+
+    <bpmn:sequenceFlow id="Flow_ASIS_1" sourceRef="Start_ASIS" targetRef="Gateway_Channel_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_2" name="WWW / Czat" sourceRef="Gateway_Channel_ASIS" targetRef="Task_MarketingForward" />
+    <bpmn:sequenceFlow id="Flow_ASIS_3" name="Przetarg (e-mail)" sourceRef="Gateway_Channel_ASIS" targetRef="Task_PythonCPV_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_4" name="Wizyta / Telefon / E-mail" sourceRef="Gateway_Channel_ASIS" targetRef="Task_ManualCRM_Entry" />
+    <bpmn:sequenceFlow id="Flow_ASIS_5" sourceRef="Task_MarketingForward" targetRef="Task_ManualCRM_Entry" />
+    <bpmn:sequenceFlow id="Flow_ASIS_6" sourceRef="Task_PythonCPV_ASIS" targetRef="Task_VerifyTenders_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_7" sourceRef="Task_VerifyTenders_ASIS" targetRef="Gateway_TenderFit_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_8" name="Nie" sourceRef="Gateway_TenderFit_ASIS" targetRef="End_TenderRejected_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_9" name="Tak (ok. 1/miesiąc)" sourceRef="Gateway_TenderFit_ASIS" targetRef="Task_PrepareTenderDocs" />
+    <bpmn:sequenceFlow id="Flow_ASIS_10" sourceRef="Task_PrepareTenderDocs" targetRef="Task_ManualCRM_Entry" />
+    <bpmn:sequenceFlow id="Flow_ASIS_11" sourceRef="Task_ManualCRM_Entry" targetRef="Task_SelectConfigMargin" />
+    <bpmn:sequenceFlow id="Flow_ASIS_12" sourceRef="Task_SelectConfigMargin" targetRef="Task_ManualDraftPDF" />
+    <bpmn:sequenceFlow id="Flow_ASIS_13" sourceRef="Task_ManualDraftPDF" targetRef="Gateway_BelowBase_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_14" name="Tak" sourceRef="Gateway_BelowBase_ASIS" targetRef="Task_ApproveDiscount_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_15" name="Nie" sourceRef="Gateway_BelowBase_ASIS" targetRef="Task_SendOffer_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_16" sourceRef="Task_ApproveDiscount_ASIS" targetRef="Task_SendOffer_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_17" sourceRef="Task_SendOffer_ASIS" targetRef="Task_UpdateCRM_ASIS" />
+    <bpmn:sequenceFlow id="Flow_ASIS_18" sourceRef="Task_UpdateCRM_ASIS" targetRef="End_OfferSent_ASIS" />
+  </bpmn:process>
+</bpmn:definitions>
