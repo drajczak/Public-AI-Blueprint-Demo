@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Validator for AI Implementation Blueprint (6S Canvas JSON + BPMN 2.0 XML).
+"""Validator for AI Implementation Blueprint (6S Canvas JSON + BPMN 2.0 XML + n8n JSON).
 
-Runs 5 Deployment Readiness (DR) checks, 9 Cross-Layer Consistency (CC) checks,
-and structural BPMN 2.0 XML checks on AS-IS and TO-BE diagrams.
+Runs 5 Deployment Readiness (DR) checks and Cross-Layer Consistency (CC) checks
+across 04_canvas_state.json, BPMN 2.0 XML diagrams (including BPMNDI and boundary
+definitions), and optionally the exported n8n workflow JSON.
 """
 
 import argparse
@@ -11,7 +12,10 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-BPMN_NS = {"bpmn": "http://www.omg.org/spec/BPMN/20100524/MODEL"}
+BPMN_NS = {
+    "bpmn": "http://www.omg.org/spec/BPMN/20100524/MODEL",
+    "bpmndi": "http://www.omg.org/spec/BPMN/20100524/DI",
+}
 
 
 def _non_empty(val) -> bool:
@@ -47,10 +51,13 @@ def inspect_bpmn(path: Path) -> dict:
         "serviceTask",
         "exclusiveGateway",
         "boundaryEvent",
+        "timerEventDefinition",
+        "errorEventDefinition",
         "sequenceFlow",
         "messageFlow",
     ]
     counts = {tag: len(root.findall(f".//bpmn:{tag}", BPMN_NS)) for tag in tags}
+    counts["BPMNDiagram"] = len(root.findall(".//bpmndi:BPMNDiagram", BPMN_NS))
     result["counts"] = counts
 
     if counts["process"] == 0:
@@ -60,9 +67,42 @@ def inspect_bpmn(path: Path) -> dict:
     if counts["endEvent"] == 0:
         result["errors"].append(f"{path.name}: no <bpmn:endEvent> found.")
     if counts["lane"] == 0:
-        result["errors"].append(f"{path.name}: no <bpmn:lane> found (roles/systems must be separated).")
+        result["errors"].append(f"{path.name}: no <bpmn:lane> found.")
+    if counts["BPMNDiagram"] == 0:
+        result["errors"].append(f"{path.name}: no <bpmndi:BPMNDiagram> layout found.")
 
     return result
+
+
+def inspect_n8n(path: Path) -> dict:
+    """Inspect exported n8n workflow JSON for HITL gates, Sheets lookup, and fail-closed switch."""
+    nodes = []
+    if not path.exists():
+        return {"exists": False}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    nodes = data.get("nodes", [])
+    send_and_wait = [
+        n for n in nodes
+        if n.get("type") == "n8n-nodes-base.gmail"
+        and n.get("parameters", {}).get("operation") == "sendAndWait"
+    ]
+    sheets_nodes = [
+        n for n in nodes
+        if n.get("type") == "n8n-nodes-base.googleSheets"
+        and n.get("parameters", {}).get("filtersUI")
+    ]
+    fail_closed = any(
+        "?? 'false'" in json.dumps(n.get("parameters", {}))
+        for n in nodes
+        if n.get("type") == "n8n-nodes-base.if"
+    )
+    return {
+        "exists": True,
+        "node_count": len(nodes),
+        "send_and_wait_count": len(send_and_wait),
+        "filtered_sheets_count": len(sheets_nodes),
+        "has_fail_closed_switch": fail_closed,
+    }
 
 
 def run_dr_checks(canvas: dict) -> list[tuple[str, bool, str]]:
@@ -104,8 +144,13 @@ def run_dr_checks(canvas: dict) -> list[tuple[str, bool, str]]:
     ]
 
 
-def run_cc_checks(canvas: dict, as_is: dict | None, to_be: dict | None) -> list[tuple[str, bool, str]]:
-    """Run 9 Cross-Layer Consistency (CC) checks."""
+def run_cc_checks(
+    canvas: dict,
+    as_is: dict | None,
+    to_be: dict | None,
+    n8n_info: dict | None = None,
+) -> list[tuple[str, bool, str]]:
+    """Run Cross-Layer Consistency (CC) checks across 6S Canvas, BPMN, and n8n."""
     disc = canvas.get("discovery", {})
     layers = canvas.get("layers_6s", {})
     s1 = layers.get("S1_source", {})
@@ -118,8 +163,9 @@ def run_cc_checks(canvas: dict, as_is: dict | None, to_be: dict | None) -> list[
     risk = disc.get("eu_ai_act_risk", "minimal")
     autonomy = s4.get("autonomy_level", "")
     to_be_counts = to_be.get("counts", {}) if to_be else {}
+    human_gates = s3.get("S36_tech_vs_human_gate", {}).get("human_gates", [])
 
-    return [
+    checks = [
         (
             "CC-1 Human Atrophy vs Human Layer Index",
             _non_empty(s1.get("S14_atrophy_risks")) and _non_empty(s6.get("S66_human_layer_index")),
@@ -137,8 +183,8 @@ def run_cc_checks(canvas: dict, as_is: dict | None, to_be: dict | None) -> list[
         ),
         (
             "CC-4 Safety Gates vs Decision Rights",
-            _non_empty(s3.get("S36_tech_vs_human_gate")) and _non_empty(s4.get("S41_decision_rights")),
-            "S36_tech_vs_human_gate must align with S41_decision_rights.",
+            _non_empty(human_gates) and _non_empty(s4.get("S41_decision_rights")),
+            "S36 human_gates must align with S41_decision_rights.",
         ),
         (
             "CC-5 High-Risk EU AI Act vs Autonomy",
@@ -154,66 +200,85 @@ def run_cc_checks(canvas: dict, as_is: dict | None, to_be: dict | None) -> list[
         (
             "CC-7 Input Contract vs Dependencies",
             _non_empty(s3.get("S39_input_contract")) and _non_empty(s4.get("S42_dependencies")),
-            "S39_input_contract must align with S42_dependencies (upstream/downstream).",
+            "S39_input_contract must align with S42_dependencies.",
         ),
         (
-            "CC-8 BPMN AS-IS & TO-BE Structural Integrity",
+            "CC-8 BPMN Structural, BPMNDI & Boundary Integrity",
             (as_is is None or (as_is["valid_xml"] and not as_is["errors"]))
-            and (to_be is None or (to_be["valid_xml"] and not to_be["errors"])),
-            "Provided AS-IS and TO-BE BPMN files must be valid XML with process, lanes, startEvent, and endEvent.",
+            and (
+                to_be is None
+                or (
+                    to_be["valid_xml"]
+                    and not to_be["errors"]
+                    and to_be_counts.get("timerEventDefinition", 0) > 0
+                    and to_be_counts.get("errorEventDefinition", 0) > 0
+                )
+            ),
+            "AS-IS and TO-BE BPMN must have valid XML, BPMNDI, and timer/error boundary definitions.",
         ),
         (
-            "CC-9 TO-BE BPMN HITL Alignment",
+            "CC-9 TO-BE BPMN HITL Gate Coverage",
             to_be is None
             or autonomy == "full_autonomy_with_monitoring"
-            or (to_be_counts.get("userTask", 0) > 0),
-            "TO-BE BPMN must include at least one <bpmn:userTask> for HITL unless full autonomy is selected.",
+            or to_be_counts.get("userTask", 0) >= len(human_gates),
+            "TO-BE BPMN userTask count must cover all S36 human_gates.",
         ),
     ]
 
+    if n8n_info and n8n_info.get("exists"):
+        checks.append(
+            (
+                "CC-10 n8n HITL Send-and-Wait, Price Sheet & Fail-Closed Parity",
+                n8n_info["send_and_wait_count"] >= 2
+                and n8n_info["filtered_sheets_count"] >= 1
+                and (s5.get("S52_default_state") != "PAUSE" or n8n_info["has_fail_closed_switch"]),
+                "n8n JSON must include >=2 sendAndWait HITL nodes, filtered Google Sheets lookup, and fail-closed PAUSE switch.",
+            )
+        )
+
+    return checks
+
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate 6S Canvas JSON and BPMN 2.0 XML files.")
+    parser = argparse.ArgumentParser(description="Validate 6S Canvas JSON, BPMN 2.0 XML, and n8n JSON.")
     parser.add_argument("--canvas", required=True, type=Path, help="Path to 04_canvas_state.json")
     parser.add_argument("--as-is", type=Path, default=None, help="Path to 02_process_as_is.bpmn")
     parser.add_argument("--to-be", type=Path, default=None, help="Path to 03_process_to_be.bpmn")
+    parser.add_argument("--n8n", type=Path, default=None, help="Optional path to exported n8n workflow JSON")
     args = parser.parse_args()
 
-    if not args.canvas.exists():
-        print(f"[ERROR] Canvas JSON not found: {args.canvas}", file=sys.stderr)
-        return 1
-
     canvas = json.loads(args.canvas.read_text(encoding="utf-8"))
-    as_is = inspect_bpmn(args.as_is) if args.as_is else None
-    to_be = inspect_bpmn(args.to_be) if args.to_be else None
+    as_is_info = inspect_bpmn(args.as_is) if args.as_is else None
+    to_be_info = inspect_bpmn(args.to_be) if args.to_be else None
+    n8n_info = inspect_n8n(args.n8n) if args.n8n else None
 
     dr_results = run_dr_checks(canvas)
-    cc_results = run_cc_checks(canvas, as_is, to_be)
+    cc_results = run_cc_checks(canvas, as_is_info, to_be_info, n8n_info)
 
-    all_passed = True
+    failed = 0
     print("=== DEPLOYMENT READINESS (DR: 5 checks) ===")
-    for name, ok, msg in dr_results:
-        status = "PASS" if ok else "FAIL"
-        if not ok:
-            all_passed = False
-        print(f"[{status}] {name}" + ("" if ok else f" -> {msg}"))
+    for name, passed, msg in dr_results:
+        status = "PASS" if passed else "FAIL"
+        print(f"[{status}] {name}" + ("" if passed else f" -> {msg}"))
+        if not passed:
+            failed += 1
 
-    print("\n=== CROSS-LAYER CONSISTENCY (CC: 9 checks) ===")
-    for name, ok, msg in cc_results:
-        status = "PASS" if ok else "FAIL"
-        if not ok:
-            all_passed = False
-        print(f"[{status}] {name}" + ("" if ok else f" -> {msg}"))
+    print(f"\n=== CROSS-LAYER CONSISTENCY (CC: {len(cc_results)} checks) ===")
+    for name, passed, msg in cc_results:
+        status = "PASS" if passed else "FAIL"
+        print(f"[{status}] {name}" + ("" if passed else f" -> {msg}"))
+        if not passed:
+            failed += 1
 
-    for label, bpmn_res in [("AS-IS", as_is), ("TO-BE", to_be)]:
-        if bpmn_res and bpmn_res["errors"]:
-            all_passed = False
-            print(f"\n[BPMN {label} ERRORS]")
-            for err in bpmn_res["errors"]:
-                print(f"  - {err}")
+    for label, info in (("AS-IS BPMN", as_is_info), ("TO-BE BPMN", to_be_info)):
+        if info and info["errors"]:
+            print(f"\n=== {label} ERRORS ===")
+            for err in info["errors"]:
+                print(f" - {err}")
 
-    print(f"\nOVERALL: {'PASS (14/14)' if all_passed else 'FAIL'}")
-    return 0 if all_passed else 2
+    total = len(dr_results) + len(cc_results)
+    print(f"\nOVERALL: {'PASS' if failed == 0 else 'FAIL'} ({total - failed}/{total})")
+    return 0 if failed == 0 else 1
 
 
 if __name__ == "__main__":

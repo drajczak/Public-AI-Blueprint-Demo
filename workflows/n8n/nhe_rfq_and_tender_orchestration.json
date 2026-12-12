@@ -7,8 +7,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        0,
-        368
+        224,
+        544
       ],
       "parameters": {
         "httpMethod": "POST",
@@ -21,8 +21,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        224,
-        464
+        448,
+        448
       ],
       "parameters": {
         "conditions": {
@@ -46,13 +46,13 @@
       }
     },
     {
-      "id": "c8943691-edb8-4c76-91ac-8a1931cece18",
-      "name": "1b. Pipedrive Deal Trigger (Field Visits)",
+      "id": "3d06f90f-bc06-4e73-ad9c-35214da2a470",
+      "name": "1b. Pipedrive Deal Trigger (Stage Change)",
       "type": "n8n-nodes-base.pipedriveTrigger",
       "typeVersion": 1.1,
       "position": [
         0,
-        560
+        352
       ],
       "parameters": {
         "action": "change",
@@ -60,26 +60,13 @@
       }
     },
     {
-      "id": "52c6e0f0-1022-4d6e-8dcc-b7abcd4b37b8",
-      "name": "2a. Parse Payload, CPV Filter & Mask PII",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        448,
-        368
-      ],
-      "parameters": {
-        "jsCode": "const raw = $input.first().json;\nconst payload = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nconst rawText = typeof payload.message === 'string' ? payload.message : JSON.stringify(payload.message ?? payload.title ?? '');\nconst cpvMatches = rawText.match(/\\b43[0-9]{6}-[0-9]\\b/g) || [];\nconst isTender = cpvMatches.length > 0 || /tender|rfp|cpv|przetarg/i.test(rawText);\nconst isB2B = Boolean(payload.nip || payload.company_name);\nconst masked = rawText\n  .replace(/\\b\\d{3}[-\\s]?\\d{3}[-\\s]?\\d{2}[-\\s]?\\d{2}\\b/g, '[MASKED_NIP]')\n  .replace(/\\b\\d{9,11}\\b/g, '[MASKED_ID]')\n  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[MASKED_EMAIL]')\n  .slice(0, 2000);\nreturn [{ json: { is_tender: isTender, cpv_codes: cpvMatches, region_voivodeship: payload.region_voivodeship || 'unassigned', is_b2b: isB2B, company_name: isB2B ? payload.company_name : null, first_name: isB2B ? null : (payload.first_name || 'Private Client'), tender_url: payload.tender_url || null, machine_model: payload.machine_model || 'NHE-Excavator', proposed_price: Number(payload.proposed_price || 0), deal_id: payload.deal_id || payload.current?.id || null, client_email: payload.contact_email || '', masked_text: masked } }];"
-      }
-    },
-    {
-      "id": "22fa2197-f176-416a-886b-9e52953fd6ba",
-      "name": "2b. Route Tender vs Quote Flow",
+      "id": "894979a3-a5f8-45be-91dd-a1d4b6dbe65d",
+      "name": "1b2. Entered Quote-Ready Stage?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        672,
-        368
+        224,
+        352
       ],
       "parameters": {
         "conditions": {
@@ -90,7 +77,7 @@
           },
           "conditions": [
             {
-              "leftValue": "={{ $json.is_tender }}",
+              "leftValue": "={{ $json.previous?.stage_id !== $json.current?.stage_id && Number($json.current?.stage_id) === 2 }}",
               "operator": {
                 "type": "boolean",
                 "operation": "true"
@@ -98,6 +85,80 @@
             }
           ],
           "combinator": "and"
+        }
+      },
+      "notes": "Prevents infinite loop when 4e updates stage and ignores unrelated deal edits."
+    },
+    {
+      "id": "52c6e0f0-1022-4d6e-8dcc-b7abcd4b37b8",
+      "name": "2a. Parse Payload, CPV Filter & Mask PII",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        272
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nconst pd = body.current && typeof body.current === 'object' ? body.current : body;\nconst rawText = typeof body.message === 'string' ? body.message : (typeof pd.title === 'string' ? pd.title : JSON.stringify(body.message ?? ''));\nconst cpvMatches = rawText.match(/\\b43[0-9]{6}-[0-9]\\b/g) || [];\nconst isTender = cpvMatches.length > 0 || /tender|rfp|cpv|przetarg/i.test(rawText);\nconst dealId = pd.id || body.deal_id || null;\nconst isNewLead = !isTender && !dealId;\nconst isB2B = Boolean(body.nip || body.company_name || pd.org_name);\nconst masked = rawText\n  .replace(/\\b\\d{3}[-\\s]?\\d{3}[-\\s]?\\d{2}[-\\s]?\\d{2}\\b/g, '[MASKED_NIP]')\n  .replace(/\\b\\d{9,11}\\b/g, '[MASKED_ID]')\n  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[MASKED_EMAIL]')\n  .slice(0, 2000);\nreturn [{ json: { source_channel: body.source_channel || (dealId ? 'pipedrive_field_visit' : (isTender ? 'tender_email' : 'wordpress')), is_tender: isTender, is_new_lead: isNewLead, cpv_codes: cpvMatches, region_voivodeship: body.region_voivodeship || pd.region_voivodeship || 'unassigned', is_b2b: isB2B, company_name: isB2B ? (body.company_name || pd.org_name) : null, first_name: isB2B ? null : (body.first_name || 'Private Client'), tender_url: body.tender_url || null, machine_model: body.machine_model || pd.machine_model || 'NHE-Excavator', proposed_price: Number(body.proposed_price ?? pd.value ?? 0), deal_id: dealId, owner_email: pd.user_id?.email || body.owner_email || 'sales-rep@nordic-heavy-equipment.example', client_email: body.contact_email || pd.person_id?.email?.[0]?.value || '', masked_text: masked } }];"
+      }
+    },
+    {
+      "id": "664b7b04-e363-44d0-b8a8-dfb29836cc5a",
+      "name": "2b. Route: Tender vs New Lead vs Quote",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        256
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "tender",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.is_tender }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "new_lead",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.is_new_lead }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "quote_flow"
         }
       }
     },
@@ -107,13 +168,14 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        896,
-        192
+        1120,
+        160
       ],
       "parameters": {
         "method": "GET",
         "url": "={{ $json.tender_url || 'https://example.invalid' }}",
         "options": {
+          "timeout": 10000,
           "response": {
             "response": {
               "fullResponse": true
@@ -129,8 +191,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1120,
-        192
+        1344,
+        160
       ],
       "parameters": {
         "conditions": {
@@ -159,17 +221,20 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1344,
-        96
+        1792,
+        160
       ],
       "parameters": {
         "method": "POST",
         "url": "https://eu-llm-gateway.example/v1/classify",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $('2a. Parse Payload, CPV Filter & Mask PII').item.json.masked_text, cpv_codes: $('2a. Parse Payload, CPV Filter & Mask PII').item.json.cpv_codes }) }}"
+        "jsonBody": "={{ JSON.stringify({ text: $('2a. Parse Payload, CPV Filter & Mask PII').item.json.masked_text, cpv_codes: $('2a. Parse Payload, CPV Filter & Mask PII').item.json.cpv_codes }) }}",
+        "options": {
+          "timeout": 30000
+        }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "id": "b9950ada-0cac-45b3-9bd8-b200995aaa40",
@@ -177,7 +242,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1568,
+        2016,
         96
       ],
       "parameters": {
@@ -185,11 +250,20 @@
         "operation": "sendAndWait",
         "sendTo": "sales-support@nordic-heavy-equipment.example",
         "subject": "={{ '[HITL-1] Approve tender (' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.region_voivodeship + ')' }}",
-        "message": "={{ 'Verify CPV match and link status.\\nLink: ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.tender_url }}",
+        "message": "={{ 'CPV: ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.cpv_codes.join(', ') + '\\nLink: ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.tender_url + '\\nAI Rationale: ' + ($json.rationale ?? 'See EU LLM output') }}",
         "responseType": "approval",
         "approvalOptions": {
           "values": {
             "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 4,
+              "resumeUnit": "hours"
+            }
           }
         }
       }
@@ -200,7 +274,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1792,
+        2240,
         96
       ],
       "parameters": {
@@ -229,7 +303,7 @@
       "type": "n8n-nodes-base.pipedrive",
       "typeVersion": 1,
       "position": [
-        2016,
+        2464,
         0
       ],
       "parameters": {
@@ -244,7 +318,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2016,
+        2464,
         192
       ],
       "parameters": {
@@ -252,18 +326,49 @@
       }
     },
     {
-      "id": "099e032f-a045-469e-83ec-acda5ce1499c",
-      "name": "2e. Flag Broken Tender Link (SLA 2h)",
+      "id": "6c487f12-ebe8-4431-96f7-68ffd9e75766",
+      "name": "1d. Notify Sales Support (Manual Fallback)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1344,
+        2016,
+        352
+      ],
+      "parameters": {
+        "sendTo": "sales-support@nordic-heavy-equipment.example",
+        "subject": "={{ '[MANUAL FALLBACK] Case requires manual handling (' + ($json.region_voivodeship || $json.current?.title || 'inbound') + ')' }}",
+        "message": "={{ 'The ai_enabled switch is off (fail-closed PAUSE) or an LLM/API error occurred.\\nChannel: ' + ($json.source_channel || 'unknown') + '\\nDeal ID: ' + ($json.deal_id || 'none') }}"
+      }
+    },
+    {
+      "id": "d0d210cb-670c-4493-821a-deb5dc833d5a",
+      "name": "2e. Flag Broken Tender Link (Continue)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
         288
       ],
       "parameters": {
         "sendTo": "sales-support@nordic-heavy-equipment.example",
         "subject": "={{ '[FLAG: BROKEN LINK] Tender in ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.region_voivodeship }}",
-        "message": "={{ 'Tender URL returned HTTP ' + ($json.statusCode ?? 'error') + '. Manual check required within 2h.' }}"
+        "message": "={{ 'Tender URL returned HTTP ' + ($json.statusCode ?? 'error') + '. Continuing with flag for HITL-1 review.' }}"
+      },
+      "notes": "Implements S51 CONTINUE WITH FLAG: alerts support and continues to AI triage."
+    },
+    {
+      "id": "c4fb0f27-6334-49ec-8def-a30939415680",
+      "name": "2g. Create Pipedrive Deal by Voivodeship",
+      "type": "n8n-nodes-base.pipedrive",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        352
+      ],
+      "parameters": {
+        "resource": "deal",
+        "operation": "create",
+        "title": "={{ '[LEAD] ' + ($json.company_name || $json.first_name) + ' - ' + $json.region_voivodeship }}"
       }
     },
     {
@@ -272,8 +377,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        896,
-        560
+        1120,
+        544
       ],
       "parameters": {
         "resource": "sheet",
@@ -287,17 +392,28 @@
           "__rl": true,
           "mode": "name",
           "value": "PriceList"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "machine_model",
+              "lookupValue": "={{ $('2a. Parse Payload, CPV Filter & Mask PII').item.json.machine_model }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
         }
       }
     },
     {
-      "id": "b5861507-0721-4260-86ca-e7731e442748",
-      "name": "3d. Price Below Sheet Base Price?",
+      "id": "dcc90db1-976e-482f-8e34-3b06d45c4add",
+      "name": "3d. Price Missing or Below Base Price?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1120,
-        560
+        1344,
+        544
       ],
       "parameters": {
         "conditions": {
@@ -308,17 +424,17 @@
           },
           "conditions": [
             {
-              "leftValue": "={{ $('2a. Parse Payload, CPV Filter & Mask PII').item.json.proposed_price }}",
+              "leftValue": "={{ !$json.base_price || Number($json.base_price) <= 0 || $('2a. Parse Payload, CPV Filter & Mask PII').item.json.proposed_price < Number($json.base_price) }}",
               "operator": {
-                "type": "number",
-                "operation": "lt"
-              },
-              "rightValue": "={{ Number($json.base_price ?? 0) }}"
+                "type": "boolean",
+                "operation": "true"
+              }
             }
           ],
           "combinator": "and"
         }
-      }
+      },
+      "notes": "Fail-closed: routes to Sales Director if base_price is missing/zero OR proposed_price < base_price."
     },
     {
       "id": "85c2cf4b-396e-4724-935b-dae6a1c90be3",
@@ -326,19 +442,28 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1344,
-        480
+        1568,
+        544
       ],
       "parameters": {
         "resource": "message",
         "operation": "sendAndWait",
         "sendTo": "sales-director@nordic-heavy-equipment.example",
-        "subject": "=[PRICE APPROVAL] Quote below base price",
-        "message": "={{ 'Rep proposed ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.proposed_price + ' PLN vs sheet base price ' + $json.base_price + ' PLN.' }}",
+        "subject": "=[PRICE APPROVAL] Quote below base price or missing sheet price",
+        "message": "={{ 'Rep proposed ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.proposed_price + ' PLN vs sheet base price ' + ($json.base_price ?? 'MISSING') + ' PLN.' }}",
         "responseType": "approval",
         "approvalOptions": {
           "values": {
             "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 4,
+              "resumeUnit": "hours"
+            }
           }
         }
       }
@@ -349,8 +474,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1568,
-        480
+        1792,
+        544
       ],
       "parameters": {
         "conditions": {
@@ -378,123 +503,50 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1792,
-        512
+        2016,
+        544
       ],
       "parameters": {
         "resource": "draft",
         "subject": "={{ 'Commercial Quote NHE - ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.machine_model }}",
-        "message": "={{ 'Dear Client,\\n\\nPlease find attached our commercial quote for ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.machine_model + '.\\n\\nBest regards,\\nNordic Heavy Equipment' }}"
+        "message": "={{ 'Dear Client,\\n\\nPlease find attached our commercial quote for ' + $('2a. Parse Payload, CPV Filter & Mask PII').item.json.machine_model + '.\\n\\nBest regards,\\nNordic Heavy Equipment' }}",
+        "options": {
+          "sendTo": "={{ $('2a. Parse Payload, CPV Filter & Mask PII').item.json.client_email }}"
+        }
       },
       "notes": "HITL-3: Sales rep attaches rendered PDF and approves before sending to client."
     },
     {
-      "id": "1b3219ca-908d-4640-aaed-ad6294de47ad",
-      "name": "4e. Update Pipedrive Deal Stage",
+      "id": "1724e615-fc36-4507-95ee-a226e38d4a41",
+      "name": "4e. Update Pipedrive Deal Stage (Draft Ready)",
       "type": "n8n-nodes-base.pipedrive",
       "typeVersion": 1,
       "position": [
-        2016,
-        512
+        2240,
+        544
       ],
       "parameters": {
         "resource": "deal",
         "operation": "update",
-        "dealId": "={{ $('2a. Parse Payload, CPV Filter & Mask PII').item.json.deal_id || 0 }}"
+        "dealId": "={{ $('2a. Parse Payload, CPV Filter & Mask PII').item.json.deal_id || 0 }}",
+        "updateFields": {
+          "stage_id": "3"
+        }
       }
     },
     {
-      "id": "68dcfba3-96a1-48c3-a86c-a2dc965bdba3",
-      "name": "4c. Notify Rep Discount Rejected",
+      "id": "0cdfa5b4-9e4c-468d-9a1f-b36d61337a7f",
+      "name": "4c. Notify Deal Owner: Discount Rejected",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1792,
-        704
+        2016,
+        736
       ],
       "parameters": {
-        "sendTo": "sales-rep@nordic-heavy-equipment.example",
+        "sendTo": "={{ $('2a. Parse Payload, CPV Filter & Mask PII').item.json.owner_email }}",
         "subject": "[REJECTED] Below-base discount not approved",
         "message": "The Sales Director rejected the below-base price. Adjust margin in Pipedrive."
-      }
-    },
-    {
-      "id": "6c487f12-ebe8-4431-96f7-68ffd9e75766",
-      "name": "1d. Notify Sales Support (Manual Fallback)",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        448,
-        560
-      ],
-      "parameters": {
-        "sendTo": "sales-support@nordic-heavy-equipment.example",
-        "subject": "[MANUAL FALLBACK] Inquiry paused or ai_enabled is false",
-        "message": "The ai_enabled switch is off (fail-closed PAUSE) or an API error occurred. Handle manually using Google Workspace templates."
-      }
-    },
-    {
-      "id": "92e27f00-f24b-404b-bd2c-3f7e52b7ad55",
-      "name": "Sticky Note 2ec19fa4",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -32,
-        272
-      ],
-      "parameters": {
-        "content": "### 1. Ingest & Fail-Closed Kill-Switch\nWebhooks + Pipedrive field visits; defaults to PAUSE when ai_enabled != true.",
-        "color": 5,
-        "height": 464,
-        "width": 608
-      }
-    },
-    {
-      "id": "bffe319e-75d8-454c-ab64-524527b57b0a",
-      "name": "Sticky Note 4c857ad6",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        416,
-        0
-      ],
-      "parameters": {
-        "content": "### 2. CPV Filter, PII Masking & Link Check\nReads $json.body safely, masks NIP/email, checks HTTP 200 before LLM.",
-        "color": 6,
-        "height": 464,
-        "width": 1056
-      }
-    },
-    {
-      "id": "5e680193-e9b1-4026-8756-35e445315974",
-      "name": "Sticky Note d9839018",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        864,
-        0
-      ],
-      "parameters": {
-        "content": "### 3. Real HITL Gates & Sheet Base Price\nSend-and-wait approvals for HITL-1 and Director; base price from Google Sheets.",
-        "color": 4,
-        "height": 464,
-        "width": 1056
-      }
-    },
-    {
-      "id": "83616b57-9ea3-4677-9043-77d17861d52f",
-      "name": "Sticky Note faf71ab5",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1760,
-        -96
-      ],
-      "parameters": {
-        "content": "### 4. Pipedrive & Gmail Draft Output\nCreates tender/quote deals, updates stage, and prepares clean Gmail draft.",
-        "color": 2,
-        "height": 464,
-        "width": 384
       }
     }
   ],
@@ -528,7 +580,18 @@
         ]
       ]
     },
-    "1b. Pipedrive Deal Trigger (Field Visits)": {
+    "1b. Pipedrive Deal Trigger (Stage Change)": {
+      "main": [
+        [
+          {
+            "node": "1b2. Entered Quote-Ready Stage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1b2. Entered Quote-Ready Stage?": {
       "main": [
         [
           {
@@ -543,18 +606,25 @@
       "main": [
         [
           {
-            "node": "2b. Route Tender vs Quote Flow",
+            "node": "2b. Route: Tender vs New Lead vs Quote",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "2b. Route Tender vs Quote Flow": {
+    "2b. Route: Tender vs New Lead vs Quote": {
       "main": [
         [
           {
             "node": "2c. Verify Tender Link (HTTP 200)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "2g. Create Pipedrive Deal by Voivodeship",
             "type": "main",
             "index": 0
           }
@@ -590,7 +660,7 @@
         ],
         [
           {
-            "node": "2e. Flag Broken Tender Link (SLA 2h)",
+            "node": "2e. Flag Broken Tender Link (Continue)",
             "type": "main",
             "index": 0
           }
@@ -602,6 +672,13 @@
         [
           {
             "node": "3a. HITL-1 Tender Approval (Send and Wait)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "1d. Notify Sales Support (Manual Fallback)",
             "type": "main",
             "index": 0
           }
@@ -637,18 +714,29 @@
         ]
       ]
     },
-    "3c. Lookup Base Price in Google Sheets": {
+    "2e. Flag Broken Tender Link (Continue)": {
       "main": [
         [
           {
-            "node": "3d. Price Below Sheet Base Price?",
+            "node": "2f. Classify Tender via EU LLM",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "3d. Price Below Sheet Base Price?": {
+    "3c. Lookup Base Price in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "3d. Price Missing or Below Base Price?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3d. Price Missing or Below Base Price?": {
       "main": [
         [
           {
@@ -688,7 +776,7 @@
         ],
         [
           {
-            "node": "4c. Notify Rep Discount Rejected",
+            "node": "4c. Notify Deal Owner: Discount Rejected",
             "type": "main",
             "index": 0
           }
@@ -699,7 +787,7 @@
       "main": [
         [
           {
-            "node": "4e. Update Pipedrive Deal Stage",
+            "node": "4e. Update Pipedrive Deal Stage (Draft Ready)",
             "type": "main",
             "index": 0
           }

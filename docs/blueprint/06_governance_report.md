@@ -10,7 +10,7 @@ EU AI Act Risk: `minimal` | Autonomy (S4): `human_in_the_loop`
 ## 1. Executive Summary
 Nordic Heavy Equipment (NHE, fictional company) loses ~484 team hours per month on manual quote assembly (~440 h/month across ~660 quotes) and manual tender triage (~44 h/month across ~110 reports), while updating Pipedrive pipeline stages manually.
 
-This blueprint introduces n8n orchestration, migration to Pipedrive CRM, an EU AI layer on top of the existing Python Regex/CPV script, Google Sheets price-floor lookup, and blocking Send-and-Wait HITL gates. Expected capacity recovered is **310 to 365 hours per month** (**31,000 to 36,500 PLN/month** at 100 PLN/h illustrative blended cost) with zero unapproved discounts below the base price.
+This blueprint introduces n8n orchestration, automated Pipedrive CRM pipeline updates, an EU AI layer on top of the existing Python Regex/CPV script, Google Sheets price-floor lookup, and blocking Send-and-Wait HITL gates. Expected reallocated team capacity is **310 to 365 hours per month** (**31,000 to 36,500 PLN/month** at 100 PLN/h illustrative blended cost) with zero unapproved discounts below the base price.
 
 ## 2. Discovery and Audit Summary (12 Pillars)
 Full details live in [01_discovery_and_audit.md](01_discovery_and_audit.md). Key findings:
@@ -52,18 +52,18 @@ The workflow operates at **Human-in-the-Loop** (`human_in_the_loop`). AI and n8n
 ## 9. S6 Sharpen (Drift Control and Human Layer Index)
 The Operations Leader spot-checks 10% of quote drafts and rejected tenders weekly (S61) and calibrates Regex/CPV rules monthly with sales (S63). Following *Solve for N, Not for 1*, errors update shared rules rather than single records. Quarterly checks (S66) verify team readiness for Manual Fallback.
 
-## 10. Checkpoint Results: DR (5) & CC (9)
-Static pre-configuration validation ([scripts/validate_canvas.py](../../scripts/validate_canvas.py)) passed **14/14** structural checks (5 DR and 9 CC). Full scope and results live in [05_baseline_record.md](05_baseline_record.md).
+## 10. Checkpoint Results: DR (5) & CC (10)
+Cross-layer validation ([scripts/validate_canvas.py](../../scripts/validate_canvas.py)) passed **15/15** checks (5 DR and 10 CC across Canvas, BPMN, and n8n JSON). Full scope and results live in [05_baseline_record.md](05_baseline_record.md).
 
 ## 11. 5-Layer ROI Model (McKinsey QuantumBlack) and Budget (CapEx / OpEx)
 Adapted from [McKinsey QuantumBlack's five-layer framework](https://www.mckinsey.com/capabilities/quantumblack/our-insights/from-promise-to-impact-how-companies-can-measure-and-realize-the-full-value-of-ai):
-1. Financial Impact: **31,000 to 36,500 PLN/month** in recovered capacity (310 to 365 h/month x 100 PLN/h).
+1. Financial Impact: **31,000 to 36,500 PLN/month** in reallocated team capacity (310 to 365 h/month x 100 PLN/h; capacity value, not direct cash savings).
 2. Strategic Outcomes: < 30-min web lead response; 0% unapproved below-base discounts.
 3. Operational KPIs: 275 to 330 h/month saved on quotes + ~37 h/month saved on tender triage.
 4. User Adoption: 100% of quotes and tenders handled via Pipedrive and n8n within 60 days.
 5. Technical Performance: 100% HTTP 200 gate before LLM; > 98% territory routing accuracy.
-6. Budget: **CapEx 80 to 110 engineering hours** (~12,000 to 16,500 PLN at 150 PLN/h) across Pipedrive webhook/pipeline setup, price-list consolidation, n8n/PDF setup, and UAT (under 1-month payback). Monthly OpEx covers 23 Pipedrive seats, EU n8n hosting, and ~780 LLM/workflow runs/month.
+6. Budget: **CapEx 80 to 110 engineering hours** (~12,000 to 16,500 PLN at 150 PLN/h) across Pipedrive webhook/pipeline setup, price-list consolidation, n8n/PDF setup, and UAT (~1 to 2 months payback including adoption ramp and OpEx). Monthly OpEx covers EU n8n hosting and ~780 LLM/workflow runs/month (Pipedrive seats are an existing AS-IS cost).
 
 ## 12. Bridge to Tier 3 (Configuration) for SDD
-1. Exported 25-node n8n workflow: [nhe_rfq_and_tender_orchestration.json](../../workflows/n8n/nhe_rfq_and_tender_orchestration.json).
+1. Exported 23-node n8n workflow: [nhe_rfq_and_tender_orchestration.json](../../workflows/n8n/nhe_rfq_and_tender_orchestration.json).
 2. **Last Human Decision**: production go-live requires wiring live Pipedrive, Google Sheets, EU LLM, and PDF renderer credentials, plus sign-off from the Operations Leader and Sales Director.

@@ -2,7 +2,7 @@
 
 Pre-configuration AI blueprint and n8n demo for B2B quote handling and tender triage, modeled on a **fictional company** (*Nordic Heavy Equipment Sp. z o.o.*, NHE).
 
-This repository demonstrates how to close **Foundation (Tier 1)** and **Design (Tier 2)** before building **Configuration (Tier 3)** in n8n, following Pascal Bornet's 3-tier and **6S Orchestration Design Canvas** (30+ governance checkpoints across 6 layers) methodology.
+This repository uses Pascal Bornet's **6S Orchestration Design Canvas** and **Human Layer Index** from *The Human-Agent Orchestrator* (2026, [pascalbornet.com/ai-frameworks](https://pascalbornet.com/ai-frameworks/)), organized into an adapted 3-tier sequence (**Foundation -> Design -> Configuration**) before building in n8n.
 
 > **Methodology legend:** **Atrophy** = loss of human domain skills from over-relying on AI; **Human Layer Index** = quarterly check that staff can still run the process manually; **Solve for N, Not for 1** = fix shared rules, sheets, or prompts rather than patching single records.
 
@@ -10,9 +10,10 @@ This repository demonstrates how to close **Foundation (Tier 1)** and **Design (
 
 ## Executive summary
 
-Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales support specialists, 1 marketing specialist, 1 sales director, 1 operations leader) spends **~484 hours per month** on two manual bottlenecks:
+Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales support specialists, 1 marketing specialist, 1 sales director, 1 operations leader) spends **~484 hours per month** across three manual bottlenecks:
 1. Assembling ~30 PDF quotes per day (~660/month from field visits) at ~35 to 45 min each (**~440 hours/month**) from scattered Google Workspace files.
-2. Reviewing ~5 tender reports per day (~110/month) at ~2 hours/day (**~44 hours/month**), while updating Pipedrive pipeline stages manually.
+2. Reviewing ~5 tender reports per day (~110/month) at ~2 hours/day (**~44 hours/month**).
+3. Updating Pipedrive deal stages manually and forwarding website/chat inquiries (~6/month) through marketing.
 
 ### Expected impact (AS-IS vs TO-BE)
 
@@ -21,8 +22,8 @@ Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales suppo
 | Quote preparation (~660/month) | ~440 h/month (35 to 45 min/quote) | 110 to 165 h/month (10 to 15 min/quote) |
 | Daily tender triage (~110/month) | ~44 h/month (~120 min/day) | ~7 h/month (< 20 min/day via HITL-1) |
 | Web/email lead routing (~6/month) | Manual by marketing (hours/days) | < 2 min (low-volume quick win) |
-| Capacity recovered | Baseline | **310 to 365 h/month** (~31,000 to 36,500 PLN/mo at 100 PLN/h) |
-| Estimated CapEx & payback | Baseline | **80 to 110 h** (~12,000 to 16,500 PLN); < 1-month payback |
+| Reallocated capacity | Baseline | **310 to 365 h/month** (~31,000 to 36,500 PLN/mo at 100 PLN/h; capacity, not cash) |
+| Estimated CapEx & payback | Baseline | **80 to 110 h** (~12,000 to 16,500 PLN); ~1 to 2 months payback (incl. ramp & OpEx) |
 | Unapproved below-base discounts | Possible by human error | **0%** (Google Sheets floor + Director Send-and-Wait gate) |
 
 ---
@@ -58,21 +59,24 @@ flowchart TD
 ```mermaid
 flowchart TD
     S1["Trigger 1: WordPress / Email Webhook"] --> KS{"ai_enabled = true? (Fail-Closed)"}
-    S2["Trigger 2: Pipedrive Deal (Field Visits)"] --> KS
+    S2["Trigger 2: Pipedrive Stage Change (Quote-Ready)"] --> KS
     KS -->|"No / Unset (PAUSE)"| MF["Manual Fallback: Sales Support Queue"]
-    KS -->|"Yes"| P0["n8n: Parse $json.body, CPV Filter & Mask PII"]
-    P0 --> R{"Tender or Quote?"}
+    KS -->|"Yes"| P0["n8n: Parse $json.body/current, CPV Filter & Mask PII"]
+    P0 --> R{"Route: Tender, New Lead, or Quote?"}
+    R -->|"New Lead (Web / Email)"| LD["Create Pipedrive Deal by Voivodeship"]
     R -->|"Tender"| L1["Check Link HTTP 200"]
-    L1 -->|"Not 200"| FL["Flag Broken Link (2h SLA)"]
+    L1 -->|"Not 200"| FL["Flag Broken Link & Continue (S51)"]
     L1 -->|"200 OK"| AI["EU LLM Classify Tender (Masked PII)"]
-    AI --> H1["HITL-1: Send-and-Wait Tender Approval"]
-    H1 -->|"Rejected"| AR["Archive Rejected Tender"]
+    FL --> AI
+    AI -->|"Error"| MF
+    AI --> H1["HITL-1: Send-and-Wait Tender Approval (4h SLA)"]
+    H1 -->|"Rejected"| AR["Log Rejected Tender"]
     H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive (2-day docs)"]
-    R -->|"Quote / Field Visit"| GS["Google Sheets: Read Authoritative Base Price"]
-    GS --> G1{"proposed_price < base_price?"}
-    G1 -->|"Yes"| DH["HITL-2b: Sales Director Send-and-Wait Approval"]
-    DH -->|"Rejected"| RJ["Notify Rep: Discount Rejected"]
-    DH -->|"Approved"| DR["Create Clean Gmail Draft (HITL-3) & Update Pipedrive"]
+    R -->|"Quote (Field Visit / HITL-2)"| GS["Google Sheets: Filtered Base Price Lookup"]
+    GS --> G1{"Missing or proposed_price < base_price?"}
+    G1 -->|"Yes"| DH["HITL-2b: Sales Director Send-and-Wait Approval (4h)"]
+    DH -->|"Rejected"| RJ["Notify Deal Owner: Adjust Margin in Pipedrive"]
+    DH -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Pipedrive Stage"]
     G1 -->|"No"| DR
 ```
 
@@ -90,7 +94,7 @@ Stages 2 and 3 (Regex/CPV Triage, EU AI Classification, Pipedrive CRM, Price Flo
 
 ![n8n Stages 2 and 3 Triage and HITL](assets/n8n_stage2_3_triage_hitl.jpg)
 
-Exported 25-node n8n workflow JSON: [workflows/n8n/nhe_rfq_and_tender_orchestration.json](workflows/n8n/nhe_rfq_and_tender_orchestration.json).
+Exported 23-node n8n workflow JSON: [workflows/n8n/nhe_rfq_and_tender_orchestration.json](workflows/n8n/nhe_rfq_and_tender_orchestration.json).
 
 ---
 
@@ -98,20 +102,22 @@ Exported 25-node n8n workflow JSON: [workflows/n8n/nhe_rfq_and_tender_orchestrat
 
 1. **Fictional company:** *Nordic Heavy Equipment Sp. z o.o.* is a fictional industrial company modeled on real B2B sales mechanics without any proprietary client data, prices, or endpoints.
 2. **Placeholder external endpoints & credentials:** The n8n export strips personal credential IDs and uses placeholder URLs (`eu-llm-gateway.example`, `NHE_PRICE_LIST_SHEET_ID`) for the EU LLM classifier, Google Sheets price list, and Pipedrive instance.
-3. **PDF rendering step:** The Gmail draft node prepares the clean client message; attaching the rendered binary PDF requires connecting an external HTML-to-PDF or Google Docs export node in production.
+3. **PDF rendering & archive nodes:** The Gmail draft node prepares the clean client message; attaching a rendered binary PDF requires connecting an HTML-to-PDF or Google Docs export node. Node `4b` (Archive) is a placeholder log step, and `4e` updates the Pipedrive stage when the draft is ready (rather than after manual HITL-3 send).
+4. **n8n `$vars` & screenshots:** Using `$vars.ai_enabled` requires a paid n8n plan (otherwise replace with a Data Table or env lookup). The two n8n screenshots above reflect the 25-node layout prior to adding the 3-way Switch lead route and stage-change guard in the 23-node export.
 
 ---
 
 ## How to import and validate
 
-1. **Validate the 6S Canvas and BPMN 2.0 XMLs locally:**
+1. **Validate the 6S Canvas, BPMN 2.0 XMLs, and n8n JSON locally:**
    ```bash
    python3 scripts/validate_canvas.py \
      --canvas docs/blueprint/04_canvas_state.json \
      --as-is docs/blueprint/02_process_as_is.bpmn \
-     --to-be docs/blueprint/03_process_to_be.bpmn
+     --to-be docs/blueprint/03_process_to_be.bpmn \
+     --n8n workflows/n8n/nhe_rfq_and_tender_orchestration.json
    ```
-   This runs 5 Deployment Readiness (DR) and 9 Cross-Layer Consistency (CC) static structural checks (**14/14 PASS**).
+   This runs 5 Deployment Readiness (DR) and 10 Cross-Layer Consistency (CC) checks (**15/15 PASS**).
 2. **Open BPMN 2.0 diagrams:** Open [02_process_as_is.bpmn](docs/blueprint/02_process_as_is.bpmn) or [03_process_to_be.bpmn](docs/blueprint/03_process_to_be.bpmn) in Camunda Modeler or [bpmn.io](https://demo.bpmn.io/) (both include `<bpmndi:BPMNDiagram>` layouts).
 3. **Import into n8n:** In n8n, choose *Import from File* and select [workflows/n8n/nhe_rfq_and_tender_orchestration.json](workflows/n8n/nhe_rfq_and_tender_orchestration.json), then wire your Gmail, Pipedrive, and Google Sheets credentials.
 

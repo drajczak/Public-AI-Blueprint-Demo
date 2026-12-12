@@ -1,6 +1,6 @@
 # 01. AI Discovery and Pre-Configuration Audit (Phase 0)
 
-> **Methodology note:** This blueprint applies Pascal Bornet's 3-tier model (*Tier 1 Foundation -> Tier 2 Design -> Tier 3 Configuration*) and the **6S Orchestration Design Canvas** (`S11` to `S68`). Key terms: **Atrophy** means loss of human domain skills due to over-reliance on AI; **Human Layer Index** tracks whether staff can still execute the process manually during fallback; **Solve for N, Not for 1** means fixing shared rules, sheets, or prompts rather than patching single records.
+> **Methodology note:** This blueprint uses Pascal Bornet's **6S Orchestration Design Canvas** and **Human Layer Index** from *The Human-Agent Orchestrator* (2026, [pascalbornet.com/ai-frameworks](https://pascalbornet.com/ai-frameworks/)), organized into an adapted 3-tier implementation sequence (*Tier 1 Foundation -> Tier 2 Design -> Tier 3 Configuration*). Key terms: **Atrophy** means loss of human domain skills due to over-reliance on AI; **Human Layer Index** tracks whether staff can still execute the process manually during fallback; **Solve for N, Not for 1** means fixing shared rules, sheets, or prompts rather than patching single records.
 
 ## 1. Project initialization fields
 
@@ -105,7 +105,7 @@ Adapted from McKinsey QuantumBlack's five-layer AI measurement framework ([From 
 
 | Layer | Metric | Calculation / Target |
 |---|---|---|
-| 1. Financial / Business Impact | Monthly capacity recovered in PLN | 310 to 365 h/month x 100 PLN/h illustrative blended cost = **31,000 to 36,500 PLN/month** |
+| 1. Financial / Business Impact | Reallocated monthly capacity in PLN | 310 to 365 h/month x 100 PLN/h illustrative blended cost = **31,000 to 36,500 PLN/month** (reallocated capacity, not direct cash reduction) |
 | 2. Strategic Outcomes | Lead response time and margin protection | Response < 30 min; 0% unapproved below-base discounts |
 | 3. Operational KPIs | Hours saved in quotes & tenders | Quotes: ~660 x 25-30 min = **275 to 330 h/mo**; Tenders: ~22 days x 100 min = **~37 h/mo** |
 | 4. User Adoption | Pipedrive pipeline usage | 100% of quotes and tenders logged in Pipedrive within 60 days |
@@ -117,8 +117,8 @@ Adapted from McKinsey QuantumBlack's five-layer AI measurement framework ([From 
    - Google Workspace price-list consolidation into Google Sheets: 20 to 30 h.
    - n8n workflow, Python CPV script integration, and PDF template setup: 30 to 40 h.
    - QA, UAT, and team onboarding: 15 to 20 h.
-   - Estimated payback period on recovered capacity: **under 1 month** after full adoption.
-2. **OpEx (monthly run):** 23 Pipedrive seats, EU n8n hosting, low LLM API cost (~780 runs/month after Python pre-filtering), and HITL review time.
+   - Estimated payback period on reallocated capacity (including adoption ramp and OpEx): **~1 to 2 months**.
+2. **OpEx (monthly run):** EU n8n hosting and low LLM API cost (~780 runs/month after Python pre-filtering), plus HITL review time (Pipedrive seats are an existing AS-IS cost).
 
 ---
 
@@ -149,20 +149,23 @@ flowchart TD
 ```mermaid
 flowchart TD
     S1["Trigger 1: WordPress / Email Webhook"] --> KS{"ai_enabled = true? (Fail-Closed)"}
-    S2["Trigger 2: Pipedrive Deal (Field Visits)"] --> KS
+    S2["Trigger 2: Pipedrive Stage Change (Quote-Ready)"] --> KS
     KS -->|"No / Unset (PAUSE)"| MF["Manual Fallback: Sales Support Queue"]
-    KS -->|"Yes"| P0["n8n: Parse $json.body, CPV Filter & Mask PII"]
-    P0 --> R{"Tender or Quote?"}
+    KS -->|"Yes"| P0["n8n: Parse $json.body/current, CPV Filter & Mask PII"]
+    P0 --> R{"Route: Tender, New Lead, or Quote?"}
+    R -->|"New Lead (Web / Email)"| LD["Create Pipedrive Deal by Voivodeship"]
     R -->|"Tender"| L1["Check Link HTTP 200"]
-    L1 -->|"Not 200"| FL["Flag Broken Link (2h SLA)"]
+    L1 -->|"Not 200"| FL["Flag Broken Link & Continue (S51)"]
     L1 -->|"200 OK"| AI["EU LLM Classify Tender (Masked PII)"]
-    AI --> H1["HITL-1: Send-and-Wait Tender Approval"]
-    H1 -->|"Rejected"| AR["Archive Rejected Tender"]
+    FL --> AI
+    AI -->|"Error"| MF
+    AI --> H1["HITL-1: Send-and-Wait Tender Approval (4h SLA)"]
+    H1 -->|"Rejected"| AR["Log Rejected Tender"]
     H1 -->|"Approved"| TD["Create Tender Bid Deal in Pipedrive (2-day docs)"]
-    R -->|"Quote / Field Visit"| GS["Google Sheets: Read Authoritative Base Price"]
-    GS --> G1{"proposed_price < base_price?"}
-    G1 -->|"Yes"| DH["HITL-2b: Sales Director Send-and-Wait Approval"]
-    DH -->|"Rejected"| RJ["Notify Rep: Discount Rejected"]
-    DH -->|"Approved"| DR["Create Clean Gmail Draft (HITL-3) & Update Pipedrive"]
+    R -->|"Quote (Field Visit / HITL-2)"| GS["Google Sheets: Filtered Base Price Lookup"]
+    GS --> G1{"Missing or proposed_price < base_price?"}
+    G1 -->|"Yes"| DH["HITL-2b: Sales Director Send-and-Wait Approval (4h)"]
+    DH -->|"Rejected"| RJ["Notify Deal Owner: Adjust Margin in Pipedrive"]
+    DH -->|"Approved"| DR["Create Gmail Draft (HITL-3) & Update Pipedrive Stage"]
     G1 -->|"No"| DR
 ```

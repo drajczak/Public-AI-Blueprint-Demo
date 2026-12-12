@@ -12,16 +12,17 @@
 3. Systems: automate Pipedrive CRM pipeline updates, centralize price lists in Google Sheets, extend Python Regex/CPV script, and orchestrate with n8n.
 4. Pricing and GDPR rules: catalog price is 10 to 20% above Google Sheets base (minimum) price. Quoting below base price requires Sales Director Send-and-Wait approval. B2C inquiries collect only first name, email, and voivodeship at intake; NIP and emails are masked before LLM calls.
 
-## 3. Automated structural validation (`scripts/validate_canvas.py`)
+## 3. Automated cross-layer validation (`scripts/validate_canvas.py`)
 
-> **Scope note:** `validate_canvas.py` checks JSON schema completeness, cross-layer consistency between `S1`–`S6`, and BPMN 2.0 XML structure (`process`, `lanes`, `startEvent`, `endEvent`, `userTask`). It is a static pre-configuration check, not a runtime n8n execution test.
+> **Scope note:** `validate_canvas.py` runs 5 Deployment Readiness (DR) checks and 10 Cross-Layer Consistency (CC) checks across `04_canvas_state.json`, BPMN 2.0 XML (`BPMNDI`, `timerEventDefinition`, `errorEventDefinition`, `userTask` coverage), and the exported n8n workflow JSON (`sendAndWait` HITL nodes, filtered Google Sheets lookup, fail-closed `ai_enabled` switch). It is a static pre-deployment check, not a live runtime execution test.
 
 Command executed:
 ```bash
 python3 scripts/validate_canvas.py \
   --canvas docs/blueprint/04_canvas_state.json \
   --as-is docs/blueprint/02_process_as_is.bpmn \
-  --to-be docs/blueprint/03_process_to_be.bpmn
+  --to-be docs/blueprint/03_process_to_be.bpmn \
+  --n8n workflows/n8n/nhe_rfq_and_tender_orchestration.json
 ```
 
 ### Deployment Readiness (DR: 5 checks)
@@ -40,6 +41,7 @@ python3 scripts/validate_canvas.py \
 6. `[PASS]` CC-6 Default State & Secondary Escalation
 7. `[PASS]` CC-7 Input Contract vs Dependencies
 8. `[PASS]` CC-8 BPMN AS-IS & TO-BE Structural Integrity
-9. `[PASS]` CC-9 TO-BE BPMN HITL Alignment
+9. `[PASS]` CC-9 TO-BE BPMN HITL Gate Coverage
+10. `[PASS]` CC-10 n8n HITL Send-and-Wait, Price Sheet & Fail-Closed Parity
 
-Final result: **PASS (14/14)**.
+Final result: **PASS (15/15)**.
