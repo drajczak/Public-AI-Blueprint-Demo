@@ -9,7 +9,7 @@
 ## 2. Discovery interview baseline (Phase 0)
 1. Team structure: 23 operational staff (15 field sales reps, 5 sales support specialists, 1 marketing specialist, 1 sales director, 1 operations leader), plus IT/Automation Admin.
 2. Volumes: ~30 quotes/day (~660/month), ~5 tender reports/day (~110/month), 1 tender bid/month (up to 2 business days), 1 WordPress inquiry/week (~4/month), 2 email inquiries/month (~776 total runs/month).
-3. Systems: migrate from custom MySQL CRM to Pipedrive, centralize price lists in Google Sheets, extend Python Regex/CPV script, and orchestrate with n8n.
+3. Systems: automate Pipedrive CRM pipeline updates, centralize price lists in Google Sheets, extend Python Regex/CPV script, and orchestrate with n8n.
 4. Pricing and GDPR rules: catalog price is 10 to 20% above Google Sheets base (minimum) price. Quoting below base price requires Sales Director Send-and-Wait approval. B2C inquiries collect only first name, email, and voivodeship at intake; NIP and emails are masked before LLM calls.
 
 ## 3. Automated structural validation (`scripts/validate_canvas.py`)

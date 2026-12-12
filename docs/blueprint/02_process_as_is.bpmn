@@ -31,7 +31,7 @@
       <bpmn:lane id="Lane_SalesDirector" name="Sales Director">
         <bpmn:flowNodeRef>Task_ApproveDiscount_ASIS</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_LegacySystems" name="Legacy Systems (Google Workspace, Custom MySQL CRM, Python Script)">
+      <bpmn:lane id="Lane_LegacySystems" name="Current Systems (Google Workspace, Pipedrive CRM, Python Script)">
         <bpmn:flowNodeRef>Task_PythonCPV_ASIS</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
@@ -43,13 +43,13 @@
     <bpmn:exclusiveGateway id="Gateway_TenderFit_ASIS" name="Does tender fit?" />
     <bpmn:userTask id="Task_PrepareTenderDocs" name="Prepare tender documentation (up to 2 business days)" />
     <bpmn:endEvent id="End_TenderRejected_ASIS" name="Tender rejected" />
-    <bpmn:userTask id="Task_ManualCRM_Entry" name="Log deal manually in custom MySQL CRM" />
+    <bpmn:userTask id="Task_ManualCRM_Entry" name="Log deal manually in Pipedrive CRM" />
     <bpmn:userTask id="Task_SelectConfigMargin" name="Select machine config and margin from Google Workspace files" />
     <bpmn:userTask id="Task_ManualDraftPDF" name="Assemble PDF quote manually from draft template" />
     <bpmn:exclusiveGateway id="Gateway_BelowBase_ASIS" name="Price below base price?" />
     <bpmn:userTask id="Task_ApproveDiscount_ASIS" name="Approve price below base price" />
     <bpmn:userTask id="Task_SendOffer_ASIS" name="Send PDF quote to client by email" />
-    <bpmn:userTask id="Task_UpdateCRM_ASIS" name="Manually update deal status in MySQL CRM" />
+    <bpmn:userTask id="Task_UpdateCRM_ASIS" name="Manually update deal stage in Pipedrive CRM" />
     <bpmn:endEvent id="End_OfferSent_ASIS" name="Quote sent" />
     <bpmn:sequenceFlow id="Flow_ASIS_1" sourceRef="Start_ASIS" targetRef="Gateway_Channel_ASIS" />
     <bpmn:sequenceFlow id="Flow_ASIS_2" name="Web / Chat" sourceRef="Gateway_Channel_ASIS" targetRef="Task_MarketingForward" />

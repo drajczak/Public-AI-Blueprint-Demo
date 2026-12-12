@@ -8,7 +8,7 @@ EU AI Act Risk: `minimal` | Autonomy (S4): `human_in_the_loop`
 ---
 
 ## 1. Executive Summary
-Nordic Heavy Equipment (NHE, fictional company) loses ~484 team hours per month on manual quote assembly (~440 h/month across ~660 quotes) and manual tender triage (~44 h/month across ~110 reports), while running an unmaintained custom MySQL CRM.
+Nordic Heavy Equipment (NHE, fictional company) loses ~484 team hours per month on manual quote assembly (~440 h/month across ~660 quotes) and manual tender triage (~44 h/month across ~110 reports), while updating Pipedrive pipeline stages manually.
 
 This blueprint introduces n8n orchestration, migration to Pipedrive CRM, an EU AI layer on top of the existing Python Regex/CPV script, Google Sheets price-floor lookup, and blocking Send-and-Wait HITL gates. Expected capacity recovered is **310 to 365 hours per month** (**31,000 to 36,500 PLN/month** at 100 PLN/h illustrative blended cost) with zero unapproved discounts below the base price.
 
@@ -62,7 +62,7 @@ Adapted from [McKinsey QuantumBlack's five-layer framework](https://www.mckinsey
 3. Operational KPIs: 275 to 330 h/month saved on quotes + ~37 h/month saved on tender triage.
 4. User Adoption: 100% of quotes and tenders handled via Pipedrive and n8n within 60 days.
 5. Technical Performance: 100% HTTP 200 gate before LLM; > 98% territory routing accuracy.
-6. Budget: **CapEx 120 to 160 engineering hours** (~18,000 to 24,000 PLN at 150 PLN/h) across MySQL migration, price-list consolidation, n8n/PDF setup, and UAT (~1-month payback). Monthly OpEx covers 23 Pipedrive seats, EU n8n hosting, and ~780 LLM/workflow runs/month.
+6. Budget: **CapEx 80 to 110 engineering hours** (~12,000 to 16,500 PLN at 150 PLN/h) across Pipedrive webhook/pipeline setup, price-list consolidation, n8n/PDF setup, and UAT (under 1-month payback). Monthly OpEx covers 23 Pipedrive seats, EU n8n hosting, and ~780 LLM/workflow runs/month.
 
 ## 12. Bridge to Tier 3 (Configuration) for SDD
 1. Exported 25-node n8n workflow: [nhe_rfq_and_tender_orchestration.json](../../workflows/n8n/nhe_rfq_and_tender_orchestration.json).

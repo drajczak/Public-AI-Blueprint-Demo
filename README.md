@@ -12,7 +12,7 @@ This repository demonstrates how to close **Foundation (Tier 1)** and **Design (
 
 Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales support specialists, 1 marketing specialist, 1 sales director, 1 operations leader) spends **~484 hours per month** on two manual bottlenecks:
 1. Assembling ~30 PDF quotes per day (~660/month from field visits) at ~35 to 45 min each (**~440 hours/month**) from scattered Google Workspace files.
-2. Reviewing ~5 tender reports per day (~110/month) at ~2 hours/day (**~44 hours/month**), while logging deals manually into an unmaintained MySQL CRM.
+2. Reviewing ~5 tender reports per day (~110/month) at ~2 hours/day (**~44 hours/month**), while updating Pipedrive pipeline stages manually.
 
 ### Expected impact (AS-IS vs TO-BE)
 
@@ -22,7 +22,7 @@ Nordic Heavy Equipment (23 operational staff: 15 field sales reps, 5 sales suppo
 | Daily tender triage (~110/month) | ~44 h/month (~120 min/day) | ~7 h/month (< 20 min/day via HITL-1) |
 | Web/email lead routing (~6/month) | Manual by marketing (hours/days) | < 2 min (low-volume quick win) |
 | Capacity recovered | Baseline | **310 to 365 h/month** (~31,000 to 36,500 PLN/mo at 100 PLN/h) |
-| Estimated CapEx & payback | Baseline | **120 to 160 h** (~18,000 to 24,000 PLN); ~1-month payback |
+| Estimated CapEx & payback | Baseline | **80 to 110 h** (~12,000 to 16,500 PLN); < 1-month payback |
 | Unapproved below-base discounts | Possible by human error | **0%** (Google Sheets floor + Director Send-and-Wait gate) |
 
 ---
@@ -36,7 +36,7 @@ flowchart TD
     A["Inquiry (Web, Email, Chat), Field Visit, or Tender Report"] --> B{"Channel?"}
     B -->|"Web / Chat"| C["Marketing forwards manually to regional rep"]
     B -->|"Tender Email"| D["Python Regex/CPV script + 2 h/day manual review"]
-    B -->|"Field Visit / Call"| E["Rep logs deal manually in MySQL CRM"]
+    B -->|"Field Visit / Call"| E["Rep logs deal manually in Pipedrive"]
     C --> E
     D -->|"Selected (1/month)"| F["Prepare tender docs (up to 2 business days)"]
     D -->|"Rejected"| Z1["End"]
@@ -45,7 +45,7 @@ flowchart TD
     H -->|"Yes"| I["Sales Director approval"]
     H -->|"No"| J["Rep sends PDF by email"]
     I --> J
-    J --> K["Manual MySQL CRM update"]
+    J --> K["Manual Pipedrive stage update"]
     K --> Z2["End"]
 ```
 
@@ -95,7 +95,6 @@ Exported 25-node n8n workflow JSON: [workflows/n8n/nhe_rfq_and_tender_orchestrat
 1. **Fictional company:** *Nordic Heavy Equipment Sp. z o.o.* is a fictional industrial company modeled on real B2B sales mechanics without any proprietary client data, prices, or endpoints.
 2. **Placeholder external endpoints & credentials:** The n8n export strips personal credential IDs and uses placeholder URLs (`eu-llm-gateway.example`, `NHE_PRICE_LIST_SHEET_ID`) for the EU LLM classifier, Google Sheets price list, and Pipedrive instance.
 3. **PDF rendering step:** The Gmail draft node prepares the clean client message; attaching the rendered binary PDF requires connecting an external HTML-to-PDF or Google Docs export node in production.
-4. **Screenshots vs latest export:** The two screenshots above were captured on the initial 15-node draft before upgrading the exported JSON to 25 nodes (adding the Pipedrive field-visit trigger, Google Sheets base-price lookup, HTTP 200 gate, and `sendAndWait` approvals).
 
 ---
 

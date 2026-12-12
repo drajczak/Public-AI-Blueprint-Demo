@@ -20,7 +20,7 @@
 Field visits and calls by 15 regional sales reps generate most sales at Nordic Heavy Equipment (NHE, fictional company). The team loses operational capacity in three areas:
 1. Manual tender report review takes ~2 hours per day (~5 tenders per day, ~44 hours/month), while the company bids on 1 tender per month on average.
 2. Manual PDF quote assembly takes ~35 to 45 min per quote across ~30 quotes per day (~660 quotes/month, or ~440 hours/month) using scattered price lists and draft templates in Google Workspace.
-3. Manual entry into a legacy custom MySQL CRM leaves the pipeline incomplete, and website or chat inquiries (~6/month) wait for manual forwarding by marketing.
+3. Manual pipeline updates in Pipedrive leave deal stages incomplete, and website or chat inquiries (~6/month) wait for manual forwarding by marketing.
 
 ### Pillar 2. Measurable success criteria (KPIs)
 
@@ -29,12 +29,12 @@ Field visits and calls by 15 regional sales reps generate most sales at Nordic H
 | Daily tender report review | ~120 min/day (~44 h/month) | < 20 min/day (~7 h/month via HITL-1) |
 | Quote preparation | 35 to 45 min/quote (~440 h/month) | 10 to 15 min/quote (~110 to 165 h/month) |
 | Website and email lead routing | Manual by marketing (hours or days) | Automatic in under 2 min |
-| CRM pipeline completeness | Incomplete, manual MySQL entry | 100% of deals logged in Pipedrive |
+| CRM pipeline completeness | Incomplete, manual Pipedrive updates | 100% of deals synced in Pipedrive |
 
 ### Pillar 3. Data state, structure, and API availability
 Product specs, price lists (catalog price is 10 to 20% above the base/minimum price), margin rules, and draft PDF templates live in scattered files across Google Workspace. The website form and chat run on WordPress. Tender reports arrive by email from tender portals and pass through an existing Python script (Regex and CPV codes).
 
-The legacy custom MySQL CRM lacks a clean API and blocks reliable automation. This blueprint recommends migrating the sales pipeline to **Pipedrive** (23 seats), a commercial CRM built for B2B sales teams with native Google Workspace sync and official n8n trigger/action nodes.
+The sales team uses **Pipedrive** (23 seats) as its CRM, with native Google Workspace sync and official n8n trigger/action nodes, though pipeline stages are currently updated manually.
 
 ### Pillar 4. Transaction volumes and seasonality
 1. Commercial quotes (primarily from field visits): 2 quotes per day per rep (~30 quotes/day, ~660/month across 22 business days).
@@ -112,12 +112,12 @@ Adapted from McKinsey QuantumBlack's five-layer AI measurement framework ([From 
 | 5. Technical Performance | Link check & routing accuracy | 100% HTTP 200 gate before LLM; >98% territory routing accuracy |
 
 ### Budget split (CapEx and OpEx)
-1. **CapEx (one-time build, 120 to 160 engineering hours, ~18,000 to 24,000 PLN at 150 PLN/h):**
-   - MySQL CRM cleanup and migration to Pipedrive: 40 to 50 h.
+1. **CapEx (one-time build, 80 to 110 engineering hours, ~12,000 to 16,500 PLN at 150 PLN/h):**
+   - Pipedrive pipeline cleanup and webhook/field configuration: 15 to 20 h.
    - Google Workspace price-list consolidation into Google Sheets: 20 to 30 h.
-   - n8n workflow, Python CPV script integration, and PDF template setup: 40 to 50 h.
-   - QA, UAT, and team onboarding: 20 to 30 h.
-   - Estimated payback period on recovered capacity: **~1 month** after full adoption.
+   - n8n workflow, Python CPV script integration, and PDF template setup: 30 to 40 h.
+   - QA, UAT, and team onboarding: 15 to 20 h.
+   - Estimated payback period on recovered capacity: **under 1 month** after full adoption.
 2. **OpEx (monthly run):** 23 Pipedrive seats, EU n8n hosting, low LLM API cost (~780 runs/month after Python pre-filtering), and HITL review time.
 
 ---
@@ -131,7 +131,7 @@ flowchart TD
     A["Inquiry (Web, Email, Chat), Field Visit, or Tender Report"] --> B{"Channel?"}
     B -->|"Web / Chat"| C["Marketing forwards manually to regional rep"]
     B -->|"Tender Email"| D["Python Regex/CPV script + 2 h/day manual review"]
-    B -->|"Field Visit / Call"| E["Rep logs deal manually in MySQL CRM"]
+    B -->|"Field Visit / Call"| E["Rep logs deal manually in Pipedrive"]
     C --> E
     D -->|"Selected (1/month)"| F["Prepare tender docs (up to 2 business days)"]
     D -->|"Rejected"| Z1["End"]
@@ -140,7 +140,7 @@ flowchart TD
     H -->|"Yes"| I["Sales Director approval"]
     H -->|"No"| J["Rep sends PDF by email"]
     I --> J
-    J --> K["Manual MySQL CRM update"]
+    J --> K["Manual Pipedrive stage update"]
     K --> Z2["End"]
 ```
 
