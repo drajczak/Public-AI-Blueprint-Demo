@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/nordic-heavy-logo.jpg" alt="Nordic Heavy Equipment" width="140" />
+</p>
+
 # Public AI Blueprint Demo
 
 Pre-configuration AI blueprint and n8n demo for B2B quote handling and tender triage, modeled on a **fictional company** (*Nordic Heavy Equipment Sp. z o.o.*, NHE).
